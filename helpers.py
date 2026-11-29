@@ -1,32 +1,29 @@
-import logging
+import time
+import pyautogui
+import random
 
-def validate_click_params(interval: float, iterations: int) -> bool:
-    """Validate autoclicker parameters to prevent invalid inputs."""
-    try:
-        if not isinstance(interval, (int, float)) or interval < 0.01:
-            logging.error(f"Invalid interval: {interval}. Must be >= 0.01.")
-            return False
-        
-        if not isinstance(iterations, int) or iterations < -1:
-            logging.error(f"Invalid iteration count: {iterations}. Must be >= -1.")
-            return False
-            
-        return True
-    except Exception as e:
-        logging.error(f"Validation error occurred: {e}")
-        return False
+def click_at(x, y, interval=0.1):
+    """Perform mouse click at specific coordinates with delay."""
+    pyautogui.moveTo(x, y)
+    time.sleep(interval)
+    pyautogui.click()
 
-def sanitize_input(value: str) -> float:
-    """Convert string input to safe float representation."""
-    try:
-        cleaned = float(value.strip())
-        return max(0.01, cleaned)
-    except (ValueError, TypeError):
-        logging.warning("Failed to sanitize input, defaulting to 0.1s")
-        return 0.1
+def randomized_click(x, y, jitter=5):
+    """Perform click with random offset to mimic human input."""
+    rx = x + random.randint(-jitter, jitter)
+    ry = y + random.randint(-jitter, jitter)
+    pyautogui.click(rx, ry)
 
-def validate_coordinates(x: int, y: int) -> bool:
-    """Ensure mouse coordinates are within reasonable bounds."""
-    if not all(isinstance(val, int) for val in (x, y)):
-        return False
-    return x >= 0 and y >= 0
+def safe_sleep(min_sec, max_sec):
+    """Sleep for a random duration within a given range."""
+    time.sleep(random.uniform(min_sec, max_sec))
+
+def get_screen_center():
+    """Calculate the center coordinates of the primary monitor."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
+
+def validate_coordinates(x, y):
+    """Ensure coordinates are within screen bounds."""
+    width, height = pyautogui.size()
+    return 0 <= x <= width and 0 <= y <= height
