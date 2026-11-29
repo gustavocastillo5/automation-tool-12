@@ -1,36 +1,30 @@
-import logging
+def validate_click_params(interval, iterations):
+    """
+    Validates input parameters for the autoclicker loop.
+    Returns (bool, str) tuple indicating status and error message.
+    """
+    if not isinstance(interval, (int, float)) or interval < 0.01:
+        return False, "Interval must be a float or int greater than 0.01 seconds"
 
-def validate_coordinates(x: int, y: int, screen_width: int, screen_height: int) -> bool:
-    """Ensures click coordinates are within display bounds."""
+    if not isinstance(iterations, int) or iterations < -1:
+        return False, "Iterations must be a positive integer or -1 for infinite"
+
+    return True, "Validation successful"
+
+def get_sanitized_input(prompt, expected_type=int):
+    """
+    Helper to force input type consistency during runtime.
+    """
     try:
-        if not (0 <= x <= screen_width and 0 <= y <= screen_height):
-            logging.warning(f"Coordinates ({x}, {y}) outside screen boundaries.")
-            return False
+        user_val = input(prompt)
+        return expected_type(user_val)
+    except ValueError:
+        return None
+
+def check_bounds(value, min_val, max_val):
+    """
+    Verifies coordinates are within screen resolution bounds.
+    """
+    if min_val <= value <= max_val:
         return True
-    except TypeError:
-        logging.error("Invalid input types provided for coordinate validation.")
-        return False
-
-def validate_interval(interval: float) -> float:
-    """Sanitizes click interval to prevent system resource exhaustion."""
-    MIN_INTERVAL = 0.01
-    try:
-        val = float(interval)
-        if val < MIN_INTERVAL:
-            logging.info(f"Interval {val} below threshold, resetting to {MIN_INTERVAL}.")
-            return MIN_INTERVAL
-        return val
-    except (ValueError, TypeError):
-        logging.error("Invalid interval format; defaulting to 1.0 second.")
-        return 1.0
-
-def validate_click_count(count: int) -> int:
-    """Ensures click count is a positive integer or zero for infinite."""
-    try:
-        val = int(count)
-        if val < 0:
-            return 0
-        return val
-    except (ValueError, TypeError):
-        logging.error("Invalid click count provided; defaulting to 1.")
-        return 1
+    return False
