@@ -1,38 +1,31 @@
 import logging
-import sys
 from logging.handlers import RotatingFileHandler
+import os
 
-# Configure performance-optimized logging for high-frequency events
-# Using buffer size to reduce disk I/O overhead
-
-LOG_FORMAT = '%(asctime)s - %(levelname)s - %(message)s'
-LOG_FILE = 'automation.log'
-
-def setup_logger(name: str = 'autoclicker_logger'):
-    """Initialize optimized logger instance"""
+def setup_logger(name='automation-tool-12', log_file='automation.log'):
+    """
+    Configures a rotating file logger for the application.
+    Limits log file size to 5MB and keeps 3 backups.
+    """
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if re-initialized
+    # Prevent duplicate handlers if function is called multiple times
     if not logger.handlers:
-        # Rotating handler to prevent unbounded log growth
-        handler = RotatingFileHandler(
-            LOG_FILE, 
-            maxBytes=1024 * 1024 * 5, 
-            backupCount=3
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
         )
-        
-        # Use memory buffering to improve click throughput
-        formatter = logging.Formatter(LOG_FORMAT)
-        handler.setFormatter(formatter)
-        
-        stream_handler = logging.StreamHandler(sys.stdout)
-        stream_handler.setFormatter(formatter)
 
+        # Rotation handler: 5MB max size, 3 backup files
+        handler = RotatingFileHandler(
+            log_file, maxBytes=5 * 1024 * 1024, backupCount=3
+        )
+        handler.setFormatter(formatter)
         logger.addHandler(handler)
-        logger.addHandler(stream_handler)
+
+        # Add console output for convenience
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
     return logger
-
-# Instantiate singleton for core modules
-app_logger = setup_logger()
