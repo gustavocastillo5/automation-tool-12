@@ -1,30 +1,31 @@
-import json
-import os
+import time
+import random
+import pyautogui
 
-def load_click_config(filepath: str) -> dict:
-    """Loads autoclicker settings from a JSON file."""
-    if not os.path.exists(filepath):
-        return {"interval": 0.1, "button": "left", "repeat": False}
-    try:
-        with open(filepath, 'r') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+def sleep_random(min_seconds: float, max_seconds: float) -> None:
+    """Pauses execution for a random duration to mimic human behavior."""
+    delay = random.uniform(min_seconds, max_seconds)
+    time.sleep(delay)
 
-def save_click_config(filepath: str, data: dict) -> bool:
-    """Persists autoclicker settings to disk."""
+def safe_click(x: int, y: int, clicks: int = 1) -> bool:
+    """Attempts to click at coordinates with basic safety checks."""
     try:
-        with open(filepath, 'w') as f:
-            json.dump(data, f, indent=4)
+        pyautogui.click(x=x, y=y, clicks=clicks)
         return True
-    except IOError:
+    except pyautogui.FailSafeException:
         return False
 
-def validate_click_params(config: dict) -> bool:
-    """Ensures configuration values are within safe bounds."""
-    interval = config.get("interval", 0.0)
-    if not isinstance(interval, (int, float)) or interval < 0.01:
-        return False
-    if config.get("button") not in ["left", "right", "middle"]:
-        return False
-    return True
+def get_screen_center() -> tuple:
+    """Retrieves the center coordinates of the primary monitor."""
+    width, height = pyautogui.size()
+    return (width // 2, height // 2)
+
+def validate_coordinates(x: int, y: int) -> bool:
+    """Checks if coordinates are within current screen bounds."""
+    width, height = pyautogui.size()
+    return 0 <= x < width and 0 <= y < height
+
+def perform_drag(start_x: int, start_y: int, end_x: int, end_y: int) -> None:
+    """Executes a smooth drag operation between two points."""
+    pyautogui.moveTo(start_x, start_y)
+    pyautogui.dragTo(end_x, end_y, duration=0.5, button='left')
