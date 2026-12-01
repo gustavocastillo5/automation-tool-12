@@ -1,29 +1,32 @@
-def validate_click_params(interval, iterations):
-    """Validates autoclicker parameters to ensure process stability."""
-    if not isinstance(interval, (int, float)) or interval < 0.01:
-        raise ValueError("Interval must be a float/int >= 0.01 seconds.")
-    
-    if not isinstance(iterations, int) or iterations < -1:
-        raise ValueError("Iterations must be a non-negative integer or -1 for infinite.")
-    
+import logging
+
+# Configuration constraints for the autoclicker
+MIN_INTERVAL = 0.05
+MAX_INTERVAL = 60.0
+
+def validate_click_params(interval: float, iterations: int) -> bool:
+    """
+    Ensures input parameters are within safe operating bounds.
+    """
+    if not isinstance(interval, (int, float)) or not isinstance(iterations, int):
+        logging.error("Invalid data types provided for click parameters.")
+        return False
+
+    if not (MIN_INTERVAL <= interval <= MAX_INTERVAL):
+        logging.error(f"Interval {interval} out of bounds ({MIN_INTERVAL}-{MAX_INTERVAL}).")
+        return False
+
+    if iterations < 0:
+        logging.error("Iteration count cannot be negative.")
+        return False
+
     return True
 
-def validate_coordinates(x, y):
-    """Validates screen coordinate integrity."""
-    if not isinstance(x, int) or not isinstance(y, int):
-        raise TypeError("Coordinates must be integer values.")
-    
-    if x < 0 or y < 0:
-        raise ValueError("Coordinates cannot be negative.")
-    
+def sanitize_coordinates(x: int, y: int, screen_width: int, screen_height: int) -> bool:
+    """
+    Checks if coordinates fall within the display dimensions.
+    """
+    if not (0 <= x <= screen_width and 0 <= y <= screen_height):
+        logging.error(f"Coordinates ({x}, {y}) outside screen bounds.")
+        return False
     return True
-
-def sanitize_input(user_input):
-    """Cleans raw string input for configuration safety."""
-    try:
-        cleaned = str(user_input).strip()
-        if not cleaned:
-            return None
-        return cleaned
-    except Exception:
-        return None
