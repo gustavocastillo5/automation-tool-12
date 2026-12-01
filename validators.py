@@ -1,30 +1,29 @@
 def validate_click_params(interval, iterations):
-    """
-    Validates input parameters for the autoclicker loop.
-    Returns (bool, str) tuple indicating status and error message.
-    """
+    """Validates autoclicker parameters to ensure process stability."""
     if not isinstance(interval, (int, float)) or interval < 0.01:
-        return False, "Interval must be a float or int greater than 0.01 seconds"
-
+        raise ValueError("Interval must be a float/int >= 0.01 seconds.")
+    
     if not isinstance(iterations, int) or iterations < -1:
-        return False, "Iterations must be a positive integer or -1 for infinite"
+        raise ValueError("Iterations must be a non-negative integer or -1 for infinite.")
+    
+    return True
 
-    return True, "Validation successful"
+def validate_coordinates(x, y):
+    """Validates screen coordinate integrity."""
+    if not isinstance(x, int) or not isinstance(y, int):
+        raise TypeError("Coordinates must be integer values.")
+    
+    if x < 0 or y < 0:
+        raise ValueError("Coordinates cannot be negative.")
+    
+    return True
 
-def get_sanitized_input(prompt, expected_type=int):
-    """
-    Helper to force input type consistency during runtime.
-    """
+def sanitize_input(user_input):
+    """Cleans raw string input for configuration safety."""
     try:
-        user_val = input(prompt)
-        return expected_type(user_val)
-    except ValueError:
+        cleaned = str(user_input).strip()
+        if not cleaned:
+            return None
+        return cleaned
+    except Exception:
         return None
-
-def check_bounds(value, min_val, max_val):
-    """
-    Verifies coordinates are within screen resolution bounds.
-    """
-    if min_val <= value <= max_val:
-        return True
-    return False
