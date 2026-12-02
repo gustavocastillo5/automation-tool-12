@@ -1,26 +1,29 @@
 from typing import Optional
 
 class AutomationError(Exception):
-    """Base exception for automation-tool-12 errors."""
+    """Base exception for all automation-tool-12 errors."""
     def __init__(self, message: str, code: Optional[int] = None) -> None:
+        super().__init__(message)
         self.code = code
-        super().__init__(f"[{code}] {message}" if code else message)
 
-class ClickerConfigurationError(AutomationError):
-    """Raised when configuration values are invalid."""
+class ClickerRuntimeError(AutomationError):
+    """Raised when the autoclicker execution fails."""
     pass
 
-class CoordinateOutOfBoundsError(AutomationError):
-    """Raised when requested coordinates are outside screen bounds."""
-    def __init__(self, x: int, y: int) -> None:
-        super().__init__(f"Coordinates ({x}, {y}) are invalid.", 400)
+class ConfigurationError(AutomationError):
+    """Raised when provided settings are invalid."""
+    pass
 
-class ProcessExecutionError(AutomationError):
-    """Raised when the automation engine fails to execute a click."""
-    def __init__(self, target_pid: int, reason: str) -> None:
-        super().__init__(f"Failed to interact with PID {target_pid}: {reason}", 500)
+class DeviceNotFoundError(AutomationError):
+    """Raised when the target coordinate or process is missing."""
+    pass
 
-class InterruptSignal(AutomationError):
-    """Raised when a manual interrupt signal is received."""
-    def __init__(self) -> None:
-        super().__init__("Automation process interrupted by user.", 130)
+class ExecutionTimeoutError(AutomationError):
+    """Raised when an operation exceeds allocated time."""
+    def __init__(self, message: str, timeout: float) -> None:
+        super().__init__(message)
+        self.timeout = timeout
+
+def raise_error(message: str, error_type: type = AutomationError) -> None:
+    """Utility to raise custom exceptions with standard messaging."""
+    raise error_type(message)
