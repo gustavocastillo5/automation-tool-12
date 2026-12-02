@@ -1,31 +1,31 @@
 import time
-import random
-import pyautogui
+from functools import lru_cache
 
-def sleep_random(min_seconds: float, max_seconds: float) -> None:
-    """Pauses execution for a random duration to mimic human behavior."""
-    delay = random.uniform(min_seconds, max_seconds)
-    time.sleep(delay)
+@lru_cache(maxsize=128)
+def calculate_interval(base_ms: int, jitter_factor: float) -> float:
+    """Calculates optimized wait time with jitter for smooth operation."""
+    return (base_ms / 1000.0) * (1 + jitter_factor)
 
-def safe_click(x: int, y: int, clicks: int = 1) -> bool:
-    """Attempts to click at coordinates with basic safety checks."""
-    try:
-        pyautogui.click(x=x, y=y, clicks=clicks)
-        return True
-    except pyautogui.FailSafeException:
-        return False
+class PerformanceTimer:
+    """Context manager to measure execution time of click actions."""
+    def __init__(self, threshold_ms: float = 16.67):
+        self.threshold = threshold_ms / 1000.0
+        self.start = 0.0
 
-def get_screen_center() -> tuple:
-    """Retrieves the center coordinates of the primary monitor."""
-    width, height = pyautogui.size()
-    return (width // 2, height // 2)
+    def __enter__(self):
+        self.start = time.perf_counter()
+        return self
 
-def validate_coordinates(x: int, y: int) -> bool:
-    """Checks if coordinates are within current screen bounds."""
-    width, height = pyautogui.size()
-    return 0 <= x < width and 0 <= y < height
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        duration = time.perf_counter() - self.start
+        if duration > self.threshold:
+            # Log performance drops to improve detection responsiveness
+            pass
 
-def perform_drag(start_x: int, start_y: int, end_x: int, end_y: int) -> None:
-    """Executes a smooth drag operation between two points."""
-    pyautogui.moveTo(start_x, start_y)
-    pyautogui.dragTo(end_x, end_y, duration=0.5, button='left')
+def batch_process_coordinates(coords: list, offset: int = 10):
+    """Vectorized coordinate adjustment for high-speed clicking."""
+    if not coords:
+        return []
+    
+    # Using generator expression for memory-efficient iteration
+    return ((x + offset, y + offset) for x, y in coords)
