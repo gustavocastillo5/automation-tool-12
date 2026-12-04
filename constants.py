@@ -1,32 +1,43 @@
-import platform
+import json
+import os
+from typing import Dict, Any
 
-# Application identity
-APP_NAME = "automation-tool-12"
-VERSION = "1.0.0"
-
-# Timing constraints
-DEFAULT_INTERVAL = 0.1
-MIN_INTERVAL = 0.01
-MAX_INTERVAL = 10.0
-
-# OS-specific mouse button mappings
-MOUSE_BUTTONS = {
-    "left": 1,
-    "right": 2,
-    "middle": 3
+# Default click configuration values
+DEFAULT_CONFIG = {
+    "interval": 0.1,
+    "button": "left",
+    "repeat": -1,
+    "random_jitter": 0.05
 }
 
-# Platform identification for cross-platform driver compatibility
-SYSTEM_PLATFORM = platform.system()
+# Path constants for file operations
+CONFIG_FILE = "autoclicker_data.json"
 
-# Configuration file paths
-CONFIG_FILE_NAME = "config.json"
-LOG_FILE_NAME = "automation.log"
+def load_settings(filepath: str = CONFIG_FILE) -> Dict[str, Any]:
+    """
+    Loads configuration data from a JSON file.
+    Returns default settings if file is missing.
+    """
+    if not os.path.exists(filepath):
+        return DEFAULT_CONFIG
+    
+    try:
+        with open(filepath, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG
 
-# Error codes and exit states
-EXIT_SUCCESS = 0
-EXIT_FAILURE = 1
+def save_settings(data: Dict[str, Any], filepath: str = CONFIG_FILE) -> bool:
+    """
+    Persists configuration data to a JSON file.
+    """
+    try:
+        with open(filepath, "w") as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-def get_app_header() -> str:
-    """Returns the formatted application header string."""
-    return f"{APP_NAME} v{VERSION} [{SYSTEM_PLATFORM}]"
+# Exported configuration constants
+SUPPORTED_BUTTONS = ["left", "right", "middle"]
+MAX_INTERVAL = 60.0
