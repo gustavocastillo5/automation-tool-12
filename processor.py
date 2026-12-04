@@ -1,45 +1,30 @@
+import pyautogui
 import time
-import requests
-import logging
+import random
 
-# Configure logger for automation-tool-12
-logger = logging.getLogger(__name__)
+def move_and_click(x, y, jitter=0):
+    """Moves mouse to coordinates and performs a click with optional pixel jitter."""
+    target_x = x + random.randint(-jitter, jitter)
+    target_y = y + random.randint(-jitter, jitter)
+    
+    pyautogui.moveTo(target_x, target_y, duration=0.2)
+    pyautogui.click()
 
-def execute_with_retry(func, retries=3, delay=2, *args, **kwargs):
-    """
-    Executes a network-dependent function with exponential backoff.
-    Designed for reliable automation in 'automation-tool-12'.
-    """
-    attempt = 0
-    while attempt < retries:
-        try:
-            return func(*args, **kwargs)
-        except (requests.exceptions.RequestException, ConnectionError) as e:
-            attempt += 1
-            if attempt == retries:
-                logger.error(f"Final attempt failed for {func.__name__}: {e}")
-                raise
-            
-            wait_time = delay * (2 ** (attempt - 1))
-            logger.warning(f"Attempt {attempt} failed, retrying in {wait_time}s...")
-            time.sleep(wait_time)
+def batch_click(positions, interval=1.0):
+    """Iterates through a list of (x, y) tuples and clicks with specified delay."""
+    for x, y in positions:
+        move_and_click(x, y)
+        time.sleep(interval)
 
-def fetch_remote_config(url):
-    """
-    Wrapper to fetch autoclicker configuration with retries.
-    """
-    def _request():
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        return response.json()
+def safe_scroll(amount):
+    """Scrolls the mouse wheel by a safe amount to avoid detection."""
+    pyautogui.scroll(amount)
 
-    return execute_with_retry(_request)
+def get_screen_center():
+    """Returns the center coordinates of the primary display."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
 
-if __name__ == "__main__":
-    # Example usage for the autoclicker module
-    logging.basicConfig(level=logging.INFO)
-    try:
-        config = fetch_remote_config("https://api.automation-tool-12.com/config")
-        print(f"Loaded config: {config}")
-    except Exception as e:
-        print(f"Critical failure: {e}")
+def sleep_random(min_sec, max_sec):
+    """Pauses execution for a randomized duration to simulate human behavior."""
+    time.sleep(random.uniform(min_sec, max_sec))
