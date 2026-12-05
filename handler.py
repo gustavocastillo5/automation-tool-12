@@ -1,33 +1,36 @@
 import time
 import logging
-import requests
-from functools import wraps
+from typing import Callable, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-def retry_network_operation(max_attempts=3, delay=2):
-    """Decorator for retrying network operations on failure."""
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            attempts = 0
-            while attempts < max_attempts:
-                try:
-                    return func(*args, **kwargs)
-                except (requests.exceptions.RequestException, ConnectionError) as e:
-                    attempts += 1
-                    logger.warning(f"Attempt {attempts} failed: {e}")
-                    if attempts >= max_attempts:
-                        logger.error("Max retries reached. Operation failed.")
-                        raise
-                    time.sleep(delay)
-            return None
-        return wrapper
-    return decorator
+def execute_with_retry(func: Callable, max_attempts: int = 3, delay: float = 1.0, *args, **kwargs) -> Any:
+    """
+    executes a function with exponential backoff on failure
+    suitable for unstable network operations
+    """
+    last_exception = None
+    
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            last_exception = e
+            logger.warning(f"attempt {attempt} failed: {e}. retrying in {delay}s...")
+            
+            if attempt < max_attempts:
+                time.sleep(delay)
+                delay *= 2  # exponential backoff
+            
+    logger.error(f"operation failed after {max_attempts} attempts")
+    raise last_exception
 
-@retry_network_operation(max_attempts=3, delay=1)
-def send_click_event(endpoint, payload):
-    """Sends click coordinates to the remote automation server."""
-    response = requests.post(endpoint, json=payload, timeout=5)
-    response.raise_for_status()
-    return response.json()
+def network_safe_call(action: Callable, *args, **kwargs) -> Optional[Any]:
+    """
+    wrapper for network tasks requiring automatic retry logic
+    """
+    try:
+        return execute_with_retry(action, *args, **kwargs)
+    except Exception:
+        # return none if operation is permanently exhausted
+        return None
