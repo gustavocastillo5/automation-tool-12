@@ -1,32 +1,53 @@
-import logging
+import re
+from typing import Union, Optional
 
-# Configuration constraints for the autoclicker
-MIN_INTERVAL = 0.05
-MAX_INTERVAL = 60.0
-
-def validate_click_params(interval: float, iterations: int) -> bool:
+def validate_coordinate(value: Union[int, float]) -> bool:
     """
-    Ensures input parameters are within safe operating bounds.
+    Checks if a coordinate value is within standard screen bounds.
+
+    Args:
+        value: The X or Y coordinate to validate.
+
+    Returns:
+        bool: True if coordinate is within 0-10000 range.
     """
-    if not isinstance(interval, (int, float)) or not isinstance(iterations, int):
-        logging.error("Invalid data types provided for click parameters.")
-        return False
+    return 0 <= value <= 10000
 
-    if not (MIN_INTERVAL <= interval <= MAX_INTERVAL):
-        logging.error(f"Interval {interval} out of bounds ({MIN_INTERVAL}-{MAX_INTERVAL}).")
-        return False
-
-    if iterations < 0:
-        logging.error("Iteration count cannot be negative.")
-        return False
-
-    return True
-
-def sanitize_coordinates(x: int, y: int, screen_width: int, screen_height: int) -> bool:
+def validate_interval(interval: float) -> bool:
     """
-    Checks if coordinates fall within the display dimensions.
+    Ensures click interval is not negative or zero to prevent CPU spikes.
+
+    Args:
+        interval: The delay in seconds between clicks.
+
+    Returns:
+        bool: True if interval is greater than 0.001.
     """
-    if not (0 <= x <= screen_width and 0 <= y <= screen_height):
-        logging.error(f"Coordinates ({x}, {y}) outside screen bounds.")
-        return False
-    return True
+    return isinstance(interval, (int, float)) and interval >= 0.001
+
+def validate_hotkey(key: str) -> bool:
+    """
+    Verifies hotkey format against basic keyboard character patterns.
+
+    Args:
+        key: The key identifier to validate.
+
+    Returns:
+        bool: True if key is a single character or valid function key.
+    """
+    pattern = r'^[a-z0-9]|f([1-9]|1[0-2])$'
+    return bool(re.match(pattern, key.lower()))
+
+def sanitize_input(user_input: Optional[str]) -> str:
+    """
+    Strips whitespace and converts input to lowercase for safe processing.
+
+    Args:
+        user_input: The raw string from user interface.
+
+    Returns:
+        str: The sanitized lowercase input string.
+    """
+    if user_input is None:
+        return ""
+    return user_input.strip().lower()
