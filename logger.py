@@ -1,31 +1,44 @@
 import logging
-from logging.handlers import RotatingFileHandler
-import os
+import json
+from datetime import datetime
+from pathlib import Path
 
-def setup_logger(name='automation-tool-12', log_file='automation.log'):
-    """
-    Configures a rotating file logger for the application.
-    Limits log file size to 5MB and keeps 3 backups.
-    """
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+# Configure autoclicker logger for session tracking
+logger = logging.getLogger('automation-tool-12')
+logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if function is called multiple times
-    if not logger.handlers:
-        formatter = logging.Formatter(
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-        )
+file_handler = logging.FileHandler('click_history.log')
+formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+file_handler.setFormatter(formatter)
+logger.addHandler(file_handler)
 
-        # Rotation handler: 5MB max size, 3 backup files
-        handler = RotatingFileHandler(
-            log_file, maxBytes=5 * 1024 * 1024, backupCount=3
-        )
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
+def save_click_data(click_sequence: list, target_file: str = 'clicks.json') -> bool:
+    """Serializes click coordinates and intervals to disk."""
+    try:
+        data = {
+            "timestamp": datetime.now().isoformat(),
+            "count": len(click_sequence),
+            "sequence": click_sequence
+        }
+        with open(target_file, 'w') as f:
+            json.dump(data, f, indent=4)
+        logger.info(f"Successfully saved {len(click_sequence)} events to {target_file}")
+        return True
+    except (IOError, TypeError) as e:
+        logger.error(f"Failed to write click data: {e}")
+        return False
 
-        # Add console output for convenience
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
-
-    return logger
+def load_click_data(source_file: str) -> list:
+    """Deserializes stored click configurations."""
+    path = Path(source_file)
+    if not path.exists():
+        logger.warning(f"Configuration file {source_file} not found")
+        return []
+    
+    try:
+        with open(source_file, 'r') as f:
+            data = json.load(f)
+            return data.get('sequence', [])
+    except json.JSONDecodeError:
+        logger.error("Corrupted data format in configuration file")
+        return []
