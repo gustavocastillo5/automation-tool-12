@@ -1,39 +1,35 @@
-from typing import Dict, Any, Optional
 import json
 import os
+from typing import Dict, Any
 
-class ConfigManager:
-    """Handles loading and saving of autoclicker configuration settings."""
+DEFAULT_CONFIG = {
+    "interval": 0.1,
+    "button": "left",
+    "repeat_mode": "toggle",
+    "max_clicks": 0,
+    "hotkey": "f6"
+}
 
-    def __init__(self, filepath: str = "settings.json") -> None:
-        self.filepath: str = filepath
-        self.defaults: Dict[str, Any] = {
-            "interval": 0.1,
-            "button": "left",
-            "hotkey": "f8"
-        }
+CONFIG_FILE = "settings.json"
 
-    def load_config(self) -> Dict[str, Any]:
-        """Reads configuration from disk or returns defaults."""
-        if not os.path.exists(self.filepath):
-            return self.defaults
-        
-        try:
-            with open(self.filepath, "r") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, IOError):
-            return self.defaults
+def load_config() -> Dict[str, Any]:
+    """Load configuration from file or return defaults."""
+    if not os.path.exists(CONFIG_FILE):
+        save_config(DEFAULT_CONFIG)
+        return DEFAULT_CONFIG
 
-    def save_config(self, data: Dict[str, Any]) -> bool:
-        """Persists current configuration to a JSON file."""
-        try:
-            with open(self.filepath, "w") as f:
-                json.dump(data, f, indent=4)
-            return True
-        except IOError:
-            return False
+    try:
+        with open(CONFIG_FILE, "r") as f:
+            user_config = json.load(f)
+            # Merge with defaults to ensure all keys exist
+            return {**DEFAULT_CONFIG, **user_config}
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG
 
-    def get_setting(self, key: str, default: Optional[Any] = None) -> Any:
-        """Retrieves a single setting value with fallback."""
-        config: Dict[str, Any] = self.load_config()
-        return config.get(key, default or self.defaults.get(key))
+def save_config(config: Dict[str, Any]) -> None:
+    """Persist configuration to local file."""
+    with open(CONFIG_FILE, "w") as f:
+        json.dump(config, f, indent=4)
+
+# Active configuration instance
+settings = load_config()
