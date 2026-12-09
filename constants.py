@@ -1,43 +1,29 @@
-import json
-import os
-from typing import Dict, Any
+from typing import Final
 
-# Default click configuration values
-DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
-    "repeat": -1,
-    "random_jitter": 0.05
-}
+# Timing parameters for clicking operations
+MIN_INTERVAL: Final[float] = 0.01
+MAX_INTERVAL: Final[float] = 5.0
+DEFAULT_INTERVAL: Final[float] = 0.1
 
-# Path constants for file operations
-CONFIG_FILE = "autoclicker_data.json"
+# Coordinates and screen bounds
+SCREEN_WIDTH: Final[int] = 1920
+SCREEN_HEIGHT: Final[int] = 1080
 
-def load_settings(filepath: str = CONFIG_FILE) -> Dict[str, Any]:
-    """
-    Loads configuration data from a JSON file.
-    Returns default settings if file is missing.
-    """
-    if not os.path.exists(filepath):
-        return DEFAULT_CONFIG
-    
-    try:
-        with open(filepath, "r") as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG
+# Default application settings
+DEFAULT_BUTTON: Final[str] = "left"
+MAX_CLICKS: Final[int] = 99999
 
-def save_settings(data: Dict[str, Any], filepath: str = CONFIG_FILE) -> bool:
-    """
-    Persists configuration data to a JSON file.
-    """
-    try:
-        with open(filepath, "w") as f:
-            json.dump(data, f, indent=4)
-        return True
-    except IOError:
-        return False
+# System specific exit keys
+EXIT_KEY: Final[str] = "f6"
+START_KEY: Final[str] = "f7"
 
-# Exported configuration constants
-SUPPORTED_BUTTONS = ["left", "right", "middle"]
-MAX_INTERVAL = 60.0
+# UI configurations
+WINDOW_TITLE: Final[str] = "automation-tool-12"
+VERSION: Final[str] = "1.0.4"
+
+def get_app_metadata() -> dict[str, str]:
+    """Return application identification metadata."""
+    return {
+        "title": WINDOW_TITLE,
+        "version": VERSION
+    }
