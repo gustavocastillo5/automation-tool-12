@@ -1,30 +1,35 @@
 import time
-import logging
-from typing import Tuple
+import pyautogui
+import random
 
-# Configure module logging
-logger = logging.getLogger('automation-tool-12')
+def click_at(x, y, interval=0.1):
+    """Performs a click at specific coordinates with a small delay."""
+    pyautogui.moveTo(x, y)
+    time.sleep(interval)
+    pyautogui.click()
 
-def get_safe_coordinates(x: int, y: int, max_x: int, max_y: int) -> Tuple[int, int]:
-    """Constrains click coordinates to screen bounds."""
-    clean_x = max(0, min(x, max_x))
-    clean_y = max(0, min(y, max_y))
-    return clean_x, clean_y
+def random_jitter(x, y, range_val=5):
+    """Adds small random offset to coordinates for human-like behavior."""
+    offset_x = random.randint(-range_val, range_val)
+    offset_y = random.randint(-range_val, range_val)
+    return x + offset_x, y + offset_y
 
-def delay_execution(seconds: float) -> None:
-    """Wrapper for sleep to ensure stability."""
-    if seconds > 0:
-        time.sleep(seconds)
+def safe_exit():
+    """Safety mechanism to stop execution immediately."""
+    print("Stopping automation...")
+    pyautogui.FAILSAFE = True
 
-def format_interval(ms: int) -> float:
-    """Converts milliseconds to seconds for system calls."""
-    return max(0.001, ms / 1000.0)
+def wait_for_seconds(base_seconds, variance=0.2):
+    """Pauses execution with a random variance to mimic human timing."""
+    sleep_time = base_seconds + random.uniform(-variance, variance)
+    time.sleep(max(0, sleep_time))
 
-def validate_interval(interval: float) -> bool:
-    """Ensures click interval is within safe operating range."""
-    return 0.01 <= interval <= 60.0
+def get_screen_center():
+    """Calculates the center point of the primary display."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
 
-def log_action(message: str) -> None:
-    """Standardized logging format for automation steps."""
-    timestamp = time.strftime('%H:%M:%S')
-    logger.info(f"[{timestamp}] {message}")
+def is_pixel_color(x, y, expected_rgb, tolerance=10):
+    """Checks if a pixel matches a color within a tolerance."""
+    current_rgb = pyautogui.pixel(x, y)
+    return all(abs(c1 - c2) <= tolerance for c1, c2 in zip(current_rgb, expected_rgb))
