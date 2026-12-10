@@ -1,35 +1,31 @@
-import time
 import pyautogui
+import time
 import random
+from typing import Tuple
 
-def click_at(x, y, interval=0.1):
-    """Performs a click at specific coordinates with a small delay."""
-    pyautogui.moveTo(x, y)
+def move_mouse_smooth(x: int, y: int, duration: float = 0.25):
+    """moves mouse to target with slight randomization."""
+    target_x = x + random.randint(-1, 1)
+    target_y = y + random.randint(-1, 1)
+    pyautogui.moveTo(target_x, target_y, duration=duration, tween=pyautogui.easeInOutQuad)
+
+def perform_click(button: str = 'left', interval: float = 0.1):
+    """performs a standard mouse click with safety delay."""
+    pyautogui.click(button=button)
     time.sleep(interval)
-    pyautogui.click()
 
-def random_jitter(x, y, range_val=5):
-    """Adds small random offset to coordinates for human-like behavior."""
-    offset_x = random.randint(-range_val, range_val)
-    offset_y = random.randint(-range_val, range_val)
-    return x + offset_x, y + offset_y
+def get_safe_position() -> Tuple[int, int]:
+    """returns current coordinates of the mouse cursor."""
+    return pyautogui.position()
 
-def safe_exit():
-    """Safety mechanism to stop execution immediately."""
-    print("Stopping automation...")
-    pyautogui.FAILSAFE = True
+def batch_click(coordinates: list, delay: float = 0.5):
+    """executes sequential clicks across provided coordinate list."""
+    for x, y in coordinates:
+        move_mouse_smooth(x, y)
+        perform_click()
+        time.sleep(delay)
 
-def wait_for_seconds(base_seconds, variance=0.2):
-    """Pauses execution with a random variance to mimic human timing."""
-    sleep_time = base_seconds + random.uniform(-variance, variance)
-    time.sleep(max(0, sleep_time))
-
-def get_screen_center():
-    """Calculates the center point of the primary display."""
+def validate_screen_bounds(x: int, y: int) -> bool:
+    """checks if coordinates are within primary monitor size."""
     width, height = pyautogui.size()
-    return width // 2, height // 2
-
-def is_pixel_color(x, y, expected_rgb, tolerance=10):
-    """Checks if a pixel matches a color within a tolerance."""
-    current_rgb = pyautogui.pixel(x, y)
-    return all(abs(c1 - c2) <= tolerance for c1, c2 in zip(current_rgb, expected_rgb))
+    return 0 <= x < width and 0 <= y < height
