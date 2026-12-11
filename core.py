@@ -1,33 +1,32 @@
-import json
-import os
+import pyautogui
+import time
+import logging
 
-def load_click_sequence(filepath):
-    """Loads click coordinates and intervals from JSON file."""
-    if not os.path.exists(filepath):
-        return []
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('automation-tool-12')
+
+def run_clicker(clicks: int, interval: float):
+    """Executes clicks with boundary and safety checks."""
+    if not isinstance(clicks, int) or clicks <= 0:
+        logger.error("Invalid click count provided")
+        return
     
-    try:
-        with open(filepath, 'r') as f:
-            data = json.load(f)
-            return data if isinstance(data, list) else []
-    except (json.JSONDecodeError, IOError):
-        return []
+    if interval < 0.01:
+        logger.warning("Interval too low, clamping to 0.01s")
+        interval = 0.01
 
-def save_click_sequence(filepath, sequence):
-    """Persists click sequence data to target JSON file."""
     try:
-        with open(filepath, 'w') as f:
-            json.dump(sequence, f, indent=4)
-        return True
-    except IOError:
-        return False
+        for i in range(clicks):
+            # Safety break: move mouse to corner to abort
+            pyautogui.FAILSAFE = True
+            pyautogui.click()
+            time.sleep(interval)
+            
+    except pyautogui.FailSafeException:
+        logger.critical("Fail-safe triggered: mouse moved to corner")
+    except Exception as e:
+        logger.error(f"Unexpected automation failure: {e}")
 
-def validate_sequence(sequence):
-    """Verifies structure of coordinate objects."""
-    required_keys = {'x', 'y', 'interval'}
-    for step in sequence:
-        if not all(key in step for key in required_keys):
-            return False
-        if not all(isinstance(step[k], (int, float)) for k in required_keys):
-            return False
-    return True
+if __name__ == '__main__':
+    # Example execution with basic error handling
+    run_clicker(10, 0.5)
