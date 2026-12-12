@@ -1,36 +1,41 @@
 import time
-import logging
-from typing import Callable, Any, Optional
+import threading
+from queue import Queue
 
-logger = logging.getLogger(__name__)
+class ClickHandler:
+    """High-frequency click execution handler using thread-safe queue."""
+    def __init__(self):
+        self._queue = Queue(maxsize=1000)
+        self._running = False
+        self._thread = None
 
-def execute_with_retry(func: Callable, max_attempts: int = 3, delay: float = 1.0, *args, **kwargs) -> Any:
-    """
-    executes a function with exponential backoff on failure
-    suitable for unstable network operations
-    """
-    last_exception = None
-    
-    for attempt in range(1, max_attempts + 1):
+    def start(self):
+        self._running = True
+        self._thread = threading.Thread(target=self._process_queue, daemon=True)
+        self._thread.start()
+
+    def stop(self):
+        self._running = False
+        if self._thread:
+            self._thread.join()
+
+    def queue_click(self, x, y):
+        """Non-blocking insertion of click coordinates."""
         try:
-            return func(*args, **kwargs)
-        except Exception as e:
-            last_exception = e
-            logger.warning(f"attempt {attempt} failed: {e}. retrying in {delay}s...")
-            
-            if attempt < max_attempts:
-                time.sleep(delay)
-                delay *= 2  # exponential backoff
-            
-    logger.error(f"operation failed after {max_attempts} attempts")
-    raise last_exception
+            self._queue.put_nowait((x, y))
+        except:
+            pass
 
-def network_safe_call(action: Callable, *args, **kwargs) -> Optional[Any]:
-    """
-    wrapper for network tasks requiring automatic retry logic
-    """
-    try:
-        return execute_with_retry(action, *args, **kwargs)
-    except Exception:
-        # return none if operation is permanently exhausted
-        return None
+    def _process_queue(self):
+        """Batch processing loop to minimize context switching."""
+        while self._running:
+            if not self._queue.empty():
+                coords = self._queue.get()
+                self._perform_native_click(*coords)
+            else:
+                time.sleep(0.001)
+
+    def _perform_native_click(self, x, y):
+        """Mock low-level input interface."""
+        # Logic would interface with win32api or xdotool here
+        pass
