@@ -1,35 +1,40 @@
 import json
 import os
-from typing import Dict, Any
+from typing import Any, Dict
 
-DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
-    "repeat_mode": "toggle",
+DEFAULT_CONFIG: Dict[str, Any] = {
+    "click_interval_ms": 100,
+    "click_type": "left",
+    "hotkey": "F6",
+    "randomization_ms": 10,
     "max_clicks": 0,
-    "hotkey": "f6"
+    "sound_enabled": False,
 }
 
-CONFIG_FILE = "settings.json"
 
-def load_config() -> Dict[str, Any]:
-    """Load configuration from file or return defaults."""
-    if not os.path.exists(CONFIG_FILE):
-        save_config(DEFAULT_CONFIG)
-        return DEFAULT_CONFIG
+class ConfigLoader:
+    def __init__(self, config_path: str = "config.json") -> None:
+        self.config_path = config_path
 
-    try:
-        with open(CONFIG_FILE, "r") as f:
-            user_config = json.load(f)
-            # Merge with defaults to ensure all keys exist
-            return {**DEFAULT_CONFIG, **user_config}
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG
+    def load(self) -> Dict[str, Any]:
+        """Load configuration from file or return defaults."""
+        config = DEFAULT_CONFIG.copy()
+        
+        if os.path.exists(self.config_path):
+            try:
+                with open(self.config_path, "r", encoding="utf-8") as f:
+                    user_config = json.load(f)
+                    if isinstance(user_config, dict):
+                        config.update(user_config)
+            except (json.JSONDecodeError, IOError):
+                pass
+                
+        return config
 
-def save_config(config: Dict[str, Any]) -> None:
-    """Persist configuration to local file."""
-    with open(CONFIG_FILE, "w") as f:
-        json.dump(config, f, indent=4)
-
-# Active configuration instance
-settings = load_config()
+    def save(self, config: Dict[str, Any]) -> None:
+        """Save current configuration to file."""
+        try:
+            with open(self.config_path, "w", encoding="utf-8") as f:
+                json.dump(config, f, indent=4)
+        except IOError:
+            pass
