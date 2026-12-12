@@ -1,44 +1,52 @@
 import logging
-import json
-from datetime import datetime
-from pathlib import Path
+import os
+import sys
+from logging.handlers import RotatingFileHandler
 
-# Configure autoclicker logger for session tracking
-logger = logging.getLogger('automation-tool-12')
-logger.setLevel(logging.INFO)
+def setup_logger(log_file="logs/app.log"):
+    """
+    Configures a logger with robust error handling for file system edge cases.
+    Handles missing directories, permission errors, and ensures console fallback.
+    """
+    logger = logging.getLogger("autoclicker")
+    logger.setLevel(logging.DEBUG)
+    formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
-file_handler = logging.FileHandler('click_history.log')
-formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
-file_handler.setFormatter(formatter)
-logger.addHandler(file_handler)
-
-def save_click_data(click_sequence: list, target_file: str = 'clicks.json') -> bool:
-    """Serializes click coordinates and intervals to disk."""
+    # Handle directory creation errors
+    log_dir = os.path.dirname(os.path.abspath(log_file))
     try:
-        data = {
-            "timestamp": datetime.now().isoformat(),
-            "count": len(click_sequence),
-            "sequence": click_sequence
-        }
-        with open(target_file, 'w') as f:
-            json.dump(data, f, indent=4)
-        logger.info(f"Successfully saved {len(click_sequence)} events to {target_file}")
-        return True
-    except (IOError, TypeError) as e:
-        logger.error(f"Failed to write click data: {e}")
-        return False
+        if not os.path.exists(log_dir):
+            os.makedirs(log_dir, exist_ok=True)
+    except (PermissionError, OSError) as e:
+        # Edge case: No write access to intended path, use working directory
+        log_file = "emergency_fallback.log"
 
-def load_click_data(source_file: str) -> list:
-    """Deserializes stored click configurations."""
-    path = Path(source_file)
-    if not path.exists():
-        logger.warning(f"Configuration file {source_file} not found")
-        return []
-    
     try:
-        with open(source_file, 'r') as f:
-            data = json.load(f)
-            return data.get('sequence', [])
-    except json.JSONDecodeError:
-        logger.error("Corrupted data format in configuration file")
-        return []
+        # Rotating handler prevents disk space exhaustion
+        file_handler = RotatingFileHandler(
+            log_file, 
+            maxBytes=2*1024*1024, 
+            backupCount=2, 
+            encoding='utf-8'
+        )
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+    except (PermissionError, IOError):
+        # Edge case: Cannot write to file at all, notify via stderr
+        sys.stderr.write(f"Warning: Failed to initialize file logging at {log_file}\n")
+
+    # Always provide console output for visibility
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
+
+    return logger
+
+# Initialize the logger instance safely
+try:
+    logger = setup_logger()
+except Exception as e:
+    # Last resort fallback if logger setup itself crashes
+    logging.basicConfig(level=logging.INFO)
+    logger = logging.getLogger("fallback")
+    logger.error(f"Logger initialization failed: {e}")
