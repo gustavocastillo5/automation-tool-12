@@ -1,35 +1,32 @@
 import json
 import os
+from typing import Dict, Any
 
+# Default settings for the autoclicker
 DEFAULT_CONFIG = {
-    "click_interval_ms": 100,
-    "click_button": "left",
-    "hold_modifier": None,
-    "safety_stop_key": "esc",
-    "randomization_ms": 10,
+    "interval": 0.1,
+    "button": "left",
+    "max_clicks": 1000,
+    "random_delay": True
 }
 
+def load_config(file_path: str = "config.json") -> Dict[str, Any]:
+    """Load configuration from JSON or return defaults."""
+    if not os.path.exists(file_path):
+        return DEFAULT_CONFIG
 
-def load_configuration(filepath: str = "config.json") -> dict:
-    """Load configuration from disk, falling back to defaults if missing."""
-    config = DEFAULT_CONFIG.copy()
-    
-    if os.path.exists(filepath):
-        try:
-            with open(filepath, "r", encoding="utf-8") as f:
-                user_config = json.load(f)
-                if isinstance(user_config, dict):
-                    config.update(user_config)
-        except (json.JSONDecodeError, IOError):
-            pass
-            
-    return config
-
-
-def save_configuration(config: dict, filepath: str = "config.json") -> None:
-    """Save current configuration dictionary to disk."""
     try:
-        with open(filepath, "w", encoding="utf-8") as f:
+        with open(file_path, "r") as f:
+            user_config = json.load(f)
+            # Merge defaults with user settings
+            return {**DEFAULT_CONFIG, **user_config}
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG
+
+def save_config(config: Dict[str, Any], file_path: str = "config.json") -> None:
+    """Persist current configuration to disk."""
+    try:
+        with open(file_path, "w") as f:
             json.dump(config, f, indent=4)
     except IOError:
         pass
