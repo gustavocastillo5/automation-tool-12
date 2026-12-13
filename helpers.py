@@ -1,31 +1,24 @@
-import pyautogui
 import time
-import random
-from typing import Tuple
+import functools
+import logging
 
-def move_mouse_smooth(x: int, y: int, duration: float = 0.25):
-    """moves mouse to target with slight randomization."""
-    target_x = x + random.randint(-1, 1)
-    target_y = y + random.randint(-1, 1)
-    pyautogui.moveTo(target_x, target_y, duration=duration, tween=pyautogui.easeInOutQuad)
+logger = logging.getLogger('automation-tool-12')
 
-def perform_click(button: str = 'left', interval: float = 0.1):
-    """performs a standard mouse click with safety delay."""
-    pyautogui.click(button=button)
-    time.sleep(interval)
-
-def get_safe_position() -> Tuple[int, int]:
-    """returns current coordinates of the mouse cursor."""
-    return pyautogui.position()
-
-def batch_click(coordinates: list, delay: float = 0.5):
-    """executes sequential clicks across provided coordinate list."""
-    for x, y in coordinates:
-        move_mouse_smooth(x, y)
-        perform_click()
-        time.sleep(delay)
-
-def validate_screen_bounds(x: int, y: int) -> bool:
-    """checks if coordinates are within primary monitor size."""
-    width, height = pyautogui.size()
-    return 0 <= x < width and 0 <= y < height
+def retry_network_operation(max_retries=3, delay=2, exceptions=(ConnectionError, TimeoutError)):
+    """Decorator to retry network operations on failure."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {delay}s...")
+                    time.sleep(delay)
+            
+            logger.error(f"Operation failed after {max_retries} attempts.")
+            raise last_exception
+        return wrapper
+    return decorator
