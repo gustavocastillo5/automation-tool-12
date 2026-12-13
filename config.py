@@ -2,31 +2,32 @@ import json
 import os
 from typing import Dict, Any
 
-# Default settings for the autoclicker
 DEFAULT_CONFIG = {
     "interval": 0.1,
     "button": "left",
-    "max_clicks": 1000,
-    "random_delay": True
+    "repeat": 0,
+    "hotkey": "f6"
 }
 
-def load_config(file_path: str = "config.json") -> Dict[str, Any]:
-    """Load configuration from JSON or return defaults."""
-    if not os.path.exists(file_path):
+def load_config(filepath: str = "config.json") -> Dict[str, Any]:
+    """Loads configuration from json file or returns defaults."""
+    if not os.path.exists(filepath):
         return DEFAULT_CONFIG
 
     try:
-        with open(file_path, "r") as f:
+        with open(filepath, "r") as f:
             user_config = json.load(f)
-            # Merge defaults with user settings
-            return {**DEFAULT_CONFIG, **user_config}
+            # Merge user config with defaults
+            config = DEFAULT_CONFIG.copy()
+            config.update(user_config)
+            return config
     except (json.JSONDecodeError, IOError):
         return DEFAULT_CONFIG
 
-def save_config(config: Dict[str, Any], file_path: str = "config.json") -> None:
-    """Persist current configuration to disk."""
+def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
+    """Persists current configuration to disk."""
     try:
-        with open(file_path, "w") as f:
+        with open(filepath, "w") as f:
             json.dump(config, f, indent=4)
-    except IOError:
-        pass
+    except IOError as e:
+        print(f"Failed to save configuration: {e}")
