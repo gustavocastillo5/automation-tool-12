@@ -5,28 +5,31 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger('automation-tool-12')
 
-def run_clicker(clicks: int, interval: float):
-    """Executes clicks with boundary and safety checks."""
-    if not isinstance(clicks, int) or clicks <= 0:
-        logger.error("Invalid click count provided")
-        return
-    
-    if interval < 0.01:
-        logger.warning("Interval too low, clamping to 0.01s")
-        interval = 0.01
-
+def execute_click(x: int, y: int, interval: float = 0.1):
+    """Perform mouse click with boundary and safety validation."""
     try:
-        for i in range(clicks):
-            # Safety break: move mouse to corner to abort
-            pyautogui.FAILSAFE = True
-            pyautogui.click()
-            time.sleep(interval)
+        screen_width, screen_height = pyautogui.size()
+        
+        if not (0 <= x <= screen_width and 0 <= y <= screen_height):
+            raise ValueError(f"Coordinates ({x}, {y}) out of screen bounds")
             
+        pyautogui.moveTo(x, y)
+        pyautogui.click()
+        time.sleep(interval)
+        
     except pyautogui.FailSafeException:
-        logger.critical("Fail-safe triggered: mouse moved to corner")
+        logger.critical("Fail-safe triggered: process aborted")
+        raise
+    except ValueError as e:
+        logger.error(f"Invalid input: {e}")
     except Exception as e:
-        logger.error(f"Unexpected automation failure: {e}")
+        logger.error(f"Unexpected error during execution: {e}")
 
-if __name__ == '__main__':
-    # Example execution with basic error handling
-    run_clicker(10, 0.5)
+def run_sequence(coords: list):
+    """Process coordinate list with error resilience."""
+    for i, (x, y) in enumerate(coords):
+        try:
+            execute_click(x, y)
+        except Exception:
+            logger.warning(f"Skipping coordinate at index {i} due to error")
+            continue
