@@ -1,35 +1,45 @@
-import time
 import logging
-from functools import wraps
+import time
+from typing import Callable, Any
 
-# Set up logger for automation-tool-12
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('automation-tool-12')
+logger = logging.getLogger(__name__)
 
-def retry_operation(max_attempts=3, delay=2):
-    """Decorator to implement exponential backoff retry logic."""
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            attempts = 0
-            while attempts < max_attempts:
-                try:
-                    return func(*args, **kwargs)
-                except Exception as e:
-                    attempts += 1
-                    if attempts >= max_attempts:
-                        logger.error(f"Final attempt failed for {func.__name__}: {e}")
-                        raise
-                    
-                    wait_time = delay * (2 ** (attempts - 1))
-                    logger.warning(f"Attempt {attempts} failed for {func.__name__}. Retrying in {wait_time}s...")
-                    time.sleep(wait_time)
-        return wrapper
-    return decorator
+def safe_execute(func: Callable, *args: Any, **kwargs: Any) -> Any:
+    """Executes a click action with robust error handling."""
+    try:
+        return func(*args, **kwargs)
+    except PermissionError as e:
+        logger.error(f"Insufficient privileges for action: {e}")
+    except ValueError as e:
+        logger.error(f"Invalid coordinates or parameters: {e}")
+    except Exception as e:
+        logger.critical(f"Unexpected error during automation: {e}")
+    return None
 
-@retry_operation(max_attempts=3, delay=1)
-def fetch_remote_config():
-    """Example network-dependent operation for autoclicker settings."""
-    # Simulating a network call that might fail
-    logger.info("Attempting to fetch remote configuration...")
-    raise ConnectionError("Network request timed out")
+def validate_interval(interval: float) -> float:
+    """Ensures click intervals are within safe operating bounds."""
+    MIN_INTERVAL = 0.01
+    MAX_INTERVAL = 60.0
+    
+    if not isinstance(interval, (int, float)):
+        logger.warning("Invalid type for interval, defaulting to 1.0s")
+        return 1.0
+    
+    if interval < MIN_INTERVAL:
+        logger.warning(f"Interval {interval} too low, clamping to {MIN_INTERVAL}")
+        return MIN_INTERVAL
+    
+    if interval > MAX_INTERVAL:
+        logger.warning(f"Interval {interval} too high, clamping to {MAX_INTERVAL}")
+        return MAX_INTERVAL
+        
+    return float(interval)
+
+def retry_operation(operation: Callable, retries: int = 3) -> bool:
+    """Retries a failed operation with exponential backoff."""
+    for i in range(retries):
+        try:
+            return operation()
+        except Exception:
+            time.sleep(2 ** i)
+    return False
