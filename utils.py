@@ -1,45 +1,34 @@
-import logging
 import time
-from typing import Callable, Any
+from functools import lru_cache
 
-logger = logging.getLogger(__name__)
-
-def safe_execute(func: Callable, *args: Any, **kwargs: Any) -> Any:
-    """Executes a click action with robust error handling."""
-    try:
-        return func(*args, **kwargs)
-    except PermissionError as e:
-        logger.error(f"Insufficient privileges for action: {e}")
-    except ValueError as e:
-        logger.error(f"Invalid coordinates or parameters: {e}")
-    except Exception as e:
-        logger.critical(f"Unexpected error during automation: {e}")
-    return None
-
-def validate_interval(interval: float) -> float:
-    """Ensures click intervals are within safe operating bounds."""
-    MIN_INTERVAL = 0.01
-    MAX_INTERVAL = 60.0
-    
-    if not isinstance(interval, (int, float)):
-        logger.warning("Invalid type for interval, defaulting to 1.0s")
+@lru_cache(maxsize=128)
+def calculate_click_delay(cps: float) -> float:
+    """Calculates the precise interval in seconds for target clicks per second."""
+    if cps <= 0:
         return 1.0
-    
-    if interval < MIN_INTERVAL:
-        logger.warning(f"Interval {interval} too low, clamping to {MIN_INTERVAL}")
-        return MIN_INTERVAL
-    
-    if interval > MAX_INTERVAL:
-        logger.warning(f"Interval {interval} too high, clamping to {MAX_INTERVAL}")
-        return MAX_INTERVAL
-        
-    return float(interval)
+    return 1.0 / cps
 
-def retry_operation(operation: Callable, retries: int = 3) -> bool:
-    """Retries a failed operation with exponential backoff."""
-    for i in range(retries):
-        try:
-            return operation()
-        except Exception:
-            time.sleep(2 ** i)
-    return False
+class ClickOptimizer:
+    """Batch processing utility to minimize system overhead during execution."""
+    def __init__(self, buffer_size: int = 50):
+        self.buffer_size = buffer_size
+        self.event_queue = []
+
+    def process_batch(self, action_func, *args):
+        """Executes events in optimized batches to reduce loop latency."""
+        self.event_queue.append((action_func, args))
+        
+        if len(self.event_queue) >= self.buffer_size:
+            self._flush(self.event_queue)
+
+    def _flush(self, queue):
+        """Executes pending click actions and clears the buffer."""
+        for func, args in queue:
+            func(*args)
+        queue.clear()
+
+    def get_system_precision(self) -> float:
+        """Determines the current system sleep precision overhead."""
+        start = time.perf_counter()
+        time.sleep(0.001)
+        return time.perf_counter() - start
