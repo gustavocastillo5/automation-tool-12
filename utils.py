@@ -1,34 +1,46 @@
 import time
-from functools import lru_cache
+import pyautogui
+from typing import Tuple, Optional
 
-@lru_cache(maxsize=128)
-def calculate_click_delay(cps: float) -> float:
-    """Calculates the precise interval in seconds for target clicks per second."""
-    if cps <= 0:
-        return 1.0
-    return 1.0 / cps
+def get_mouse_position() -> Tuple[int, int]:
+    """Retrieve current X and Y coordinates of the mouse.
 
-class ClickOptimizer:
-    """Batch processing utility to minimize system overhead during execution."""
-    def __init__(self, buffer_size: int = 50):
-        self.buffer_size = buffer_size
-        self.event_queue = []
+    Returns:
+        Tuple[int, int]: The current (x, y) screen coordinates.
+    """
+    return pyautogui.position()
 
-    def process_batch(self, action_func, *args):
-        """Executes events in optimized batches to reduce loop latency."""
-        self.event_queue.append((action_func, args))
-        
-        if len(self.event_queue) >= self.buffer_size:
-            self._flush(self.event_queue)
+def safe_click(x: int, y: int, interval: float = 0.1) -> None:
+    """Perform a click at the specified coordinates safely.
 
-    def _flush(self, queue):
-        """Executes pending click actions and clears the buffer."""
-        for func, args in queue:
-            func(*args)
-        queue.clear()
+    Args:
+        x (int): Horizontal screen position.
+        y (int): Vertical screen position.
+        interval (float): Delay in seconds before the click.
+    """
+    time.sleep(interval)
+    pyautogui.click(x, y)
 
-    def get_system_precision(self) -> float:
-        """Determines the current system sleep precision overhead."""
-        start = time.perf_counter()
-        time.sleep(0.001)
-        return time.perf_counter() - start
+def validate_coordinates(x: int, y: int, screen_size: Optional[Tuple[int, int]] = None) -> bool:
+    """Check if provided coordinates are within screen bounds.
+
+    Args:
+        x (int): Horizontal position to validate.
+        y (int): Vertical position to validate.
+        screen_size (Optional[Tuple[int, int]]): Optional custom screen dimensions.
+
+    Returns:
+        bool: True if coordinates are inside screen bounds.
+    """
+    w, h = screen_size or pyautogui.size()
+    return 0 <= x < w and 0 <= y < h
+
+def perform_macro_sequence(coordinates: list[Tuple[int, int]], delay: float = 0.5) -> None:
+    """Execute a series of clicks based on a list of positions.
+
+    Args:
+        coordinates (list[Tuple[int, int]]): Sequence of (x, y) targets.
+        delay (float): Time in seconds between actions.
+    """
+    for x, y in coordinates:
+        safe_click(x, y, delay)
