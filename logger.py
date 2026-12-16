@@ -1,35 +1,39 @@
-import logging
-from logging.handlers import RotatingFileHandler
+import json
 import os
+from datetime import datetime
+from typing import Dict, Any
 
-def setup_logger(name='automation-tool-12', log_file='automation.log'):
-    """
-    Configures a rotating file logger for tracking autoclicker actions.
-    """
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
+LOG_FILE = "click_history.json"
 
-    # Prevent duplicate handlers if function is called multiple times
-    if not logger.handlers:
-        # Ensure logs directory exists
-        log_dir = 'logs'
-        os.makedirs(log_dir, exist_ok=True)
-        
-        # Define file handler with 5MB rotation and 3 backups
-        handler = RotatingFileHandler(
-            os.path.join(log_dir, log_file), 
-            maxBytes=5*1024*1024, 
-            backupCount=3
-        )
-        
-        # Set formatting for console and file
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
-        
-        # Stream to console for visibility during execution
-        console = logging.StreamHandler()
-        console.setFormatter(formatter)
-        logger.addHandler(console)
+def save_click_data(data: Dict[str, Any]) -> None:
+    """Appends click event data to local json storage."""
+    entry = {
+        "timestamp": datetime.now().isoformat(),
+        "coords": data.get("coords", (0, 0)),
+        "interval": data.get("interval", 0.0),
+        "button": data.get("button", "left")
+    }
 
-    return logger
+    history = []
+    if os.path.exists(LOG_FILE):
+        with open(LOG_FILE, "r") as f:
+            try:
+                history = json.load(f)
+            except json.JSONDecodeError:
+                history = []
+
+    history.append(entry)
+
+    with open(LOG_FILE, "w") as f:
+        json.dump(history, f, indent=4)
+
+def get_last_session() -> list:
+    """Retrieves historical click data from storage."""
+    if not os.path.exists(LOG_FILE):
+        return []
+    
+    with open(LOG_FILE, "r") as f:
+        try:
+            return json.load(f)
+        except (json.JSONDecodeError, IOError):
+            return []
