@@ -1,53 +1,40 @@
 import re
-from typing import Union, Optional
+from typing import Union, Tuple
 
-def validate_coordinate(value: Union[int, float]) -> bool:
+def validate_interval(interval: Union[int, float]) -> bool:
     """
-    Checks if a coordinate value is within standard screen bounds.
+    Validates that the click interval is a non-negative number.
 
-    Args:
-        value: The X or Y coordinate to validate.
-
-    Returns:
-        bool: True if coordinate is within 0-10000 range.
+    :param interval: The time delay in seconds between clicks.
+    :return: True if the interval is valid, False otherwise.
     """
-    return 0 <= value <= 10000
+    return isinstance(interval, (int, float)) and interval >= 0
 
-def validate_interval(interval: float) -> bool:
+def validate_coordinates(x: int, y: int) -> bool:
     """
-    Ensures click interval is not negative or zero to prevent CPU spikes.
+    Checks if coordinates are non-negative integers.
 
-    Args:
-        interval: The delay in seconds between clicks.
-
-    Returns:
-        bool: True if interval is greater than 0.001.
+    :param x: Horizontal screen position.
+    :param y: Vertical screen position.
+    :return: True if coordinates are valid screen pixels.
     """
-    return isinstance(interval, (int, float)) and interval >= 0.001
+    return all(isinstance(val, int) and val >= 0 for val in (x, y))
 
-def validate_hotkey(key: str) -> bool:
+def validate_hotkey_string(hotkey: str) -> bool:
     """
-    Verifies hotkey format against basic keyboard character patterns.
+    Verifies that the hotkey string matches standard keyboard input patterns.
 
-    Args:
-        key: The key identifier to validate.
-
-    Returns:
-        bool: True if key is a single character or valid function key.
+    :param hotkey: The keyboard shortcut to trigger the autoclicker.
+    :return: True if format is valid, False otherwise.
     """
-    pattern = r'^[a-z0-9]|f([1-9]|1[0-2])$'
-    return bool(re.match(pattern, key.lower()))
+    pattern = r"^[a-zA-Z0-9\+\-_]+$"
+    return bool(re.match(pattern, hotkey))
 
-def sanitize_input(user_input: Optional[str]) -> str:
+def validate_click_count(count: int) -> bool:
     """
-    Strips whitespace and converts input to lowercase for safe processing.
+    Ensures the click count is either positive or zero (infinite).
 
-    Args:
-        user_input: The raw string from user interface.
-
-    Returns:
-        str: The sanitized lowercase input string.
+    :param count: Total number of clicks to perform.
+    :return: True if the count is valid.
     """
-    if user_input is None:
-        return ""
-    return user_input.strip().lower()
+    return isinstance(count, int) and count >= 0
