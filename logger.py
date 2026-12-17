@@ -1,32 +1,40 @@
-import logging
-from logging.handlers import RotatingFileHandler
+import json
 import os
+from datetime import datetime
+from typing import Any, Dict
 
-def setup_logger(name='automation-tool-12', log_file='app.log', level=logging.INFO):
-    """Configures a rotating file logger for the application."""
-    logger = logging.getLogger(name)
-    logger.setLevel(level)
+LOG_FILE = 'click_history.json'
 
-    # Prevent duplicate handlers if function is called multiple times
-    if logger.hasHandlers():
-        return logger
+def save_click_event(action: str, coordinates: tuple) -> None:
+    """Appends a click event to the JSON log file."""
+    entry = {
+        "timestamp": datetime.now().isoformat(),
+        "action": action,
+        "x": coordinates[0],
+        "y": coordinates[1]
+    }
 
-    formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
+    history = load_history()
+    history.append(entry)
 
-    # Rotate at 5MB, keep 3 backup files
-    handler = RotatingFileHandler(
-        log_file, 
-        maxBytes=5 * 1024 * 1024, 
-        backupCount=3
-    )
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+    try:
+        with open(LOG_FILE, 'w') as f:
+            json.dump(history, f, indent=4)
+    except IOError as e:
+        print(f"Critical: Failed to write to log file: {e}")
 
-    # Also log to console for development visibility
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
+def load_history() -> list:
+    """Reads existing log data from the local storage."""
+    if not os.path.exists(LOG_FILE):
+        return []
+    
+    try:
+        with open(LOG_FILE, 'r') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return []
 
-    return logger
+def clear_logs() -> None:
+    """Removes the click history log file entirely."""
+    if os.path.exists(LOG_FILE):
+        os.remove(LOG_FILE)
