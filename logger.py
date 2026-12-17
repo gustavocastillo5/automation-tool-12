@@ -1,39 +1,32 @@
-import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
-from datetime import datetime
-from typing import Dict, Any
 
-LOG_FILE = "click_history.json"
+def setup_logger(name='automation-tool-12', log_file='app.log', level=logging.INFO):
+    """Configures a rotating file logger for the application."""
+    logger = logging.getLogger(name)
+    logger.setLevel(level)
 
-def save_click_data(data: Dict[str, Any]) -> None:
-    """Appends click event data to local json storage."""
-    entry = {
-        "timestamp": datetime.now().isoformat(),
-        "coords": data.get("coords", (0, 0)),
-        "interval": data.get("interval", 0.0),
-        "button": data.get("button", "left")
-    }
+    # Prevent duplicate handlers if function is called multiple times
+    if logger.hasHandlers():
+        return logger
 
-    history = []
-    if os.path.exists(LOG_FILE):
-        with open(LOG_FILE, "r") as f:
-            try:
-                history = json.load(f)
-            except json.JSONDecodeError:
-                history = []
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
 
-    history.append(entry)
+    # Rotate at 5MB, keep 3 backup files
+    handler = RotatingFileHandler(
+        log_file, 
+        maxBytes=5 * 1024 * 1024, 
+        backupCount=3
+    )
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
 
-    with open(LOG_FILE, "w") as f:
-        json.dump(history, f, indent=4)
+    # Also log to console for development visibility
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
 
-def get_last_session() -> list:
-    """Retrieves historical click data from storage."""
-    if not os.path.exists(LOG_FILE):
-        return []
-    
-    with open(LOG_FILE, "r") as f:
-        try:
-            return json.load(f)
-        except (json.JSONDecodeError, IOError):
-            return []
+    return logger
