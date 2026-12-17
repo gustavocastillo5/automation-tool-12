@@ -1,30 +1,29 @@
 import pyautogui
 import time
 import random
+from typing import Tuple
 
-def move_and_click(x, y, jitter=0):
-    """Moves mouse to coordinates and performs a click with optional pixel jitter."""
-    target_x = x + random.randint(-jitter, jitter)
-    target_y = y + random.randint(-jitter, jitter)
-    
-    pyautogui.moveTo(target_x, target_y, duration=0.2)
-    pyautogui.click()
+def perform_click(x: int, y: int, interval: float = 0.1) -> None:
+    """Executes a mouse click at specified coordinates."""
+    pyautogui.click(x=x, y=y)
+    time.sleep(interval)
 
-def batch_click(positions, interval=1.0):
-    """Iterates through a list of (x, y) tuples and clicks with specified delay."""
-    for x, y in positions:
-        move_and_click(x, y)
-        time.sleep(interval)
+def perform_randomized_click(x: int, y: int, variation: int = 5) -> None:
+    """Executes a click with small spatial jitter to simulate human input."""
+    rx = x + random.randint(-variation, variation)
+    ry = y + random.randint(-variation, variation)
+    pyautogui.click(x=rx, y=ry)
 
-def safe_scroll(amount):
-    """Scrolls the mouse wheel by a safe amount to avoid detection."""
-    pyautogui.scroll(amount)
+def drag_to_coordinate(start: Tuple[int, int], end: Tuple[int, int], duration: float = 0.5) -> None:
+    """Simulates a drag and drop operation between two points."""
+    pyautogui.moveTo(start[0], start[1])
+    pyautogui.dragTo(end[0], end[1], duration=duration, button='left')
 
-def get_screen_center():
-    """Returns the center coordinates of the primary display."""
-    width, height = pyautogui.size()
-    return width // 2, height // 2
-
-def sleep_random(min_sec, max_sec):
-    """Pauses execution for a randomized duration to simulate human behavior."""
+def safety_sleep(min_sec: float, max_sec: float) -> None:
+    """Waits for a random interval to mimic human reaction time."""
     time.sleep(random.uniform(min_sec, max_sec))
+
+def check_pixel_match(x: int, y: int, expected_rgb: Tuple[int, int, int], tolerance: int = 10) -> bool:
+    """Verifies if pixel color matches expected values within a threshold."""
+    current_rgb = pyautogui.pixel(x, y)
+    return all(abs(c1 - c2) <= tolerance for c1, c2 in zip(current_rgb, expected_rgb))
