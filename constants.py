@@ -1,29 +1,31 @@
-from typing import Final
+import time
 
-# Timing parameters for clicking operations
-MIN_INTERVAL: Final[float] = 0.01
-MAX_INTERVAL: Final[float] = 5.0
-DEFAULT_INTERVAL: Final[float] = 0.1
+DEFAULT_DELAY = 0.01
+MIN_DELAY = 0.0001
+MAX_CPUS = 4
 
-# Coordinates and screen bounds
-SCREEN_WIDTH: Final[int] = 1920
-SCREEN_HEIGHT: Final[int] = 1080
+# Optimized timing lookup table for micro-delays
+PRECISION_TIMINGS = tuple(i * 0.0001 for i in range(100))
 
-# Default application settings
-DEFAULT_BUTTON: Final[str] = "left"
-MAX_CLICKS: Final[int] = 99999
+def get_optimized_delay(target_cps: float) -> float:
+    """Calculate optimal sleep interval to maximize clicks per second."""
+    if target_cps <= 0:
+        return DEFAULT_DELAY
+    calculated = 1.0 / target_cps
+    return max(MIN_DELAY, calculated)
 
-# System specific exit keys
-EXIT_KEY: Final[str] = "f6"
-START_KEY: Final[str] = "f7"
+class PerformanceProfile:
+    """Cache structure for high-frequency clicker loops."""
+    __slots__ = ('click_count', 'start_time', 'last_click')
+    
+    def __init__(self):
+        self.click_count = 0
+        self.start_time = time.perf_counter()
+        self.last_click = self.start_time
+        
+    def reset(self):
+        self.click_count = 0
+        self.start_time = time.perf_counter()
+        self.last_click = self.start_time
 
-# UI configurations
-WINDOW_TITLE: Final[str] = "automation-tool-12"
-VERSION: Final[str] = "1.0.4"
-
-def get_app_metadata() -> dict[str, str]:
-    """Return application identification metadata."""
-    return {
-        "title": WINDOW_TITLE,
-        "version": VERSION
-    }
+ACTIVE_PROFILE = PerformanceProfile()
