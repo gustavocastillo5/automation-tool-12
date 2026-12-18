@@ -1,46 +1,55 @@
 import time
-import pyautogui
-from typing import Tuple, Optional
+import random
+import functools
+import logging
 
-def get_mouse_position() -> Tuple[int, int]:
-    """Retrieve current X and Y coordinates of the mouse.
+logger = logging.getLogger('autoclicker.utils')
 
-    Returns:
-        Tuple[int, int]: The current (x, y) screen coordinates.
+def with_retry(max_attempts=3, initial_delay=1.0, backoff_factor=2.0, exceptions=(Exception,)):
     """
-    return pyautogui.position()
-
-def safe_click(x: int, y: int, interval: float = 0.1) -> None:
-    """Perform a click at the specified coordinates safely.
-
-    Args:
-        x (int): Horizontal screen position.
-        y (int): Vertical screen position.
-        interval (float): Delay in seconds before the click.
+    Decorator to retry a function call using exponential backoff logic.
+    Useful for network-dependent tasks like checking for updates or telemetry.
     """
-    time.sleep(interval)
-    pyautogui.click(x, y)
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            attempt = 0
+            delay = initial_delay
+            
+            while attempt < max_attempts:
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    attempt += 1
+                    if attempt >= max_attempts:
+                        logger.error(f"Final attempt failed for {func.__name__}: {e}")
+                        raise
+                    
+                    # Jitter prevents synchronized retries from multiple instances
+                    jitter = random.uniform(0, 0.1 * delay)
+                    sleep_time = delay + jitter
+                    
+                    logger.warning(
+                        f"Attempt {attempt}/{max_attempts} failed: {e}. "
+                        f"Retrying in {sleep_time:.2f} seconds..."
+                    )
+                    
+                    time.sleep(sleep_time)
+                    delay *= backoff_factor
+            return None
+        return wrapper
+    return decorator
 
-def validate_coordinates(x: int, y: int, screen_size: Optional[Tuple[int, int]] = None) -> bool:
-    """Check if provided coordinates are within screen bounds.
-
-    Args:
-        x (int): Horizontal position to validate.
-        y (int): Vertical position to validate.
-        screen_size (Optional[Tuple[int, int]]): Optional custom screen dimensions.
-
-    Returns:
-        bool: True if coordinates are inside screen bounds.
+@with_retry(max_attempts=4, initial_delay=2.0)
+def fetch_server_status(url="https://api.github.com"):
     """
-    w, h = screen_size or pyautogui.size()
-    return 0 <= x < w and 0 <= y < h
-
-def perform_macro_sequence(coordinates: list[Tuple[int, int]], delay: float = 0.5) -> None:
-    """Execute a series of clicks based on a list of positions.
-
-    Args:
-        coordinates (list[Tuple[int, int]]): Sequence of (x, y) targets.
-        delay (float): Time in seconds between actions.
+    Network operation to verify connectivity before starting automation sequences.
     """
-    for x, y in coordinates:
-        safe_click(x, y, delay)
+    import urllib.request
+    import urllib.error
+    
+    try:
+        with urllib.request.urlopen(url, timeout=5) as response:
+            return response.getcode() == 200
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise ConnectionError(f"Server unreachable: {e}")
