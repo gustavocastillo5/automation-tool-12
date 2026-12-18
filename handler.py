@@ -1,41 +1,34 @@
-import time
-import threading
-from queue import Queue
+import json
+import os
+from typing import Dict, Any
 
-class ClickHandler:
-    """High-frequency click execution handler using thread-safe queue."""
-    def __init__(self):
-        self._queue = Queue(maxsize=1000)
-        self._running = False
-        self._thread = None
+CONFIG_PATH = "autoclicker_data.json"
 
-    def start(self):
-        self._running = True
-        self._thread = threading.Thread(target=self._process_queue, daemon=True)
-        self._thread.start()
+def save_click_profile(profile_name: str, settings: Dict[str, Any]) -> None:
+    """Saves clicker parameters to a local json file."""
+    data = load_all_profiles()
+    data[profile_name] = settings
+    
+    with open(CONFIG_PATH, "w") as f:
+        json.dump(data, f, indent=4)
 
-    def stop(self):
-        self._running = False
-        if self._thread:
-            self._thread.join()
+def load_all_profiles() -> Dict[str, Any]:
+    """Retrieves all stored profiles from disk."""
+    if not os.path.exists(CONFIG_PATH):
+        return {}
+    
+    try:
+        with open(CONFIG_PATH, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-    def queue_click(self, x, y):
-        """Non-blocking insertion of click coordinates."""
-        try:
-            self._queue.put_nowait((x, y))
-        except:
-            pass
+def get_profile(profile_name: str) -> Dict[str, Any]:
+    """Fetches specific profile settings by name."""
+    profiles = load_all_profiles()
+    return profiles.get(profile_name, {})
 
-    def _process_queue(self):
-        """Batch processing loop to minimize context switching."""
-        while self._running:
-            if not self._queue.empty():
-                coords = self._queue.get()
-                self._perform_native_click(*coords)
-            else:
-                time.sleep(0.001)
-
-    def _perform_native_click(self, x, y):
-        """Mock low-level input interface."""
-        # Logic would interface with win32api or xdotool here
-        pass
+def validate_settings(settings: Dict[str, Any]) -> bool:
+    """Verifies required keys exist in settings."""
+    required = {"interval", "button", "repeat_count"}
+    return all(key in settings for key in required)
