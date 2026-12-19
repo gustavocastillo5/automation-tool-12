@@ -1,34 +1,35 @@
-import json
-import os
-from typing import Dict, Any
+import time
+import threading
 
-CONFIG_PATH = "autoclicker_data.json"
+class ClickHandler:
+    def __init__(self, config):
+        self.config = config
+        self.running = False
+        self.thread = None
 
-def save_click_profile(profile_name: str, settings: Dict[str, Any]) -> None:
-    """Saves clicker parameters to a local json file."""
-    data = load_all_profiles()
-    data[profile_name] = settings
-    
-    with open(CONFIG_PATH, "w") as f:
-        json.dump(data, f, indent=4)
+    def start_clicking(self, click_func):
+        if self.running:
+            return
+        self.running = True
+        self.thread = threading.Thread(target=self._click_loop, args=(click_func,))
+        self.thread.daemon = True
+        self.thread.start()
 
-def load_all_profiles() -> Dict[str, Any]:
-    """Retrieves all stored profiles from disk."""
-    if not os.path.exists(CONFIG_PATH):
-        return {}
-    
-    try:
-        with open(CONFIG_PATH, "r") as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+    def stop_clicking(self):
+        self.running = False
+        if self.thread and self.thread.is_alive():
+            self.thread.join(timeout=1.0)
 
-def get_profile(profile_name: str) -> Dict[str, Any]:
-    """Fetches specific profile settings by name."""
-    profiles = load_all_profiles()
-    return profiles.get(profile_name, {})
+    def _click_loop(self, click_func):
+        interval = 1.0 / max(self.config.get('cps', 10), 1)
+        while self.running:
+            start_time = time.time()
+            click_func()
+            elapsed = time.time() - start_time
+            sleep_time = interval - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
 
-def validate_settings(settings: Dict[str, Any]) -> bool:
-    """Verifies required keys exist in settings."""
-    required = {"interval", "button", "repeat_count"}
-    return all(key in settings for key in required)
+    def cleanup(self):
+        self.stop_clicking()
+        print("ClickHandler resources released successfully")
