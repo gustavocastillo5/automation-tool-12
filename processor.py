@@ -1,34 +1,38 @@
-import time
-from typing import Tuple, Optional
+import json
+import os
+from typing import Dict, Any, Optional
 
-class ClickProcessor:
-    """Handles the logic for mouse automation execution."""
+# Configuration paths and default structures
+CONFIG_PATH = "settings.json"
 
-    def __init__(self, interval: float = 0.1) -> None:
-        self.interval: float = interval
-        self.is_running: bool = False
+def load_click_profile(profile_name: str) -> Dict[str, Any]:
+    """Reads click coordinates and intervals from json file."""
+    if not os.path.exists(CONFIG_PATH):
+        return {"interval": 0.1, "points": []}
+    
+    with open(CONFIG_PATH, 'r') as f:
+        data = json.load(f)
+        return data.get(profile_name, {})
 
-    def validate_coordinates(self, x: int, y: int) -> bool:
-        """Checks if coordinates are within reasonable screen bounds."""
-        return x >= 0 and y >= 0
+def save_click_profile(profile_name: str, config: Dict[str, Any]) -> bool:
+    """Persists current click settings to disk."""
+    try:
+        full_data = {}
+        if os.path.exists(CONFIG_PATH):
+            with open(CONFIG_PATH, 'r') as f:
+                full_data = json.load(f)
+        
+        full_data[profile_name] = config
+        
+        with open(CONFIG_PATH, 'w') as f:
+            json.dump(full_data, f, indent=4)
+        return True
+    except (IOError, TypeError):
+        return False
 
-    def execute_click(self, x: int, y: int) -> Tuple[bool, str]:
-        """
-        Performs a simulated click operation.
-        Returns a status tuple containing success boolean and message.
-        """
-        if not self.validate_coordinates(x, y):
-            return False, "Invalid coordinates provided"
-
-        try:
-            # Simulated hardware interface interaction
-            print(f"Clicking at ({x}, {y})")
-            time.sleep(self.interval)
-            return True, "Success"
-        except Exception as e:
-            return False, str(e)
-
-    def toggle_state(self, status: Optional[bool] = None) -> bool:
-        """Updates the processor runtime state."""
-        self.is_running = status if status is not None else not self.is_running
-        return self.is_running
+def validate_coordinates(points: list) -> bool:
+    """Ensures point list follows x, y format."""
+    for p in points:
+        if not isinstance(p, dict) or 'x' not in p or 'y' not in p:
+            return False
+    return True
