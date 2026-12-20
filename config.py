@@ -1,39 +1,36 @@
 import json
 import os
+from typing import Dict, Any
 
-DEFAULT_CONFIG = {
-    "click_interval": 0.1,
+CONFIG_FILE = "settings.json"
+
+DEFAULT_SETTINGS = {
+    "interval": 0.1,
     "button": "left",
     "hotkey": "f6",
-    "repeat_count": 0
+    "repeat": 0
 }
 
-CONFIG_FILE = "config.json"
-
-def load_config():
-    """Loads configuration from JSON file or returns defaults."""
+def load_config() -> Dict[str, Any]:
+    """Load configuration from JSON file or return defaults."""
     if not os.path.exists(CONFIG_FILE):
-        save_config(DEFAULT_CONFIG)
-        return DEFAULT_CONFIG
-
+        return DEFAULT_SETTINGS
+    
     try:
         with open(CONFIG_FILE, "r") as f:
-            user_config = json.load(f)
-            # Merge with defaults to ensure missing keys are handled
-            config = DEFAULT_CONFIG.copy()
-            config.update(user_config)
-            return config
+            return {**DEFAULT_SETTINGS, **json.load(f)}
     except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG
+        return DEFAULT_SETTINGS
 
-def save_config(config):
-    """Saves configuration dictionary to local JSON file."""
+def save_config(settings: Dict[str, Any]) -> None:
+    """Persist configuration to JSON file."""
     try:
         with open(CONFIG_FILE, "w") as f:
-            json.dump(config, f, indent=4)
+            json.dump(settings, f, indent=4)
     except IOError as e:
-        print(f"Failed to save configuration: {e}")
+        print(f"Configuration save failure: {e}")
 
 if __name__ == "__main__":
-    current_cfg = load_config()
-    print(f"Loaded config: {current_cfg}")
+    # Initialize configuration file if missing
+    if not os.path.exists(CONFIG_FILE):
+        save_config(DEFAULT_SETTINGS)
