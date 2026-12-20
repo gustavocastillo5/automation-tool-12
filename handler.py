@@ -1,35 +1,32 @@
-import time
-import threading
+import json
+import os
+from typing import Dict, Any
 
-class ClickHandler:
-    def __init__(self, config):
-        self.config = config
-        self.running = False
-        self.thread = None
+CONFIG_PATH = "autoclicker_data.json"
 
-    def start_clicking(self, click_func):
-        if self.running:
-            return
-        self.running = True
-        self.thread = threading.Thread(target=self._click_loop, args=(click_func,))
-        self.thread.daemon = True
-        self.thread.start()
+def load_click_settings() -> Dict[str, Any]:
+    """Load autoclicker configuration from local storage."""
+    if not os.path.exists(CONFIG_PATH):
+        return {"interval": 0.1, "button": "left", "repeat": 0}
+    
+    try:
+        with open(CONFIG_PATH, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-    def stop_clicking(self):
-        self.running = False
-        if self.thread and self.thread.is_alive():
-            self.thread.join(timeout=1.0)
+def save_click_settings(data: Dict[str, Any]) -> bool:
+    """Persist autoclicker configuration to local storage."""
+    try:
+        with open(CONFIG_PATH, "w") as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-    def _click_loop(self, click_func):
-        interval = 1.0 / max(self.config.get('cps', 10), 1)
-        while self.running:
-            start_time = time.time()
-            click_func()
-            elapsed = time.time() - start_time
-            sleep_time = interval - elapsed
-            if sleep_time > 0:
-                time.sleep(sleep_time)
-
-    def cleanup(self):
-        self.stop_clicking()
-        print("ClickHandler resources released successfully")
+def validate_settings(settings: Dict[str, Any]) -> bool:
+    """Validate structure and types of settings dict."""
+    required_keys = {"interval", "button", "repeat"}
+    if not required_keys.issubset(settings.keys()):
+        return False
+    return isinstance(settings["interval"], float) and settings["interval"] > 0
