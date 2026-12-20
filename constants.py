@@ -1,31 +1,24 @@
-import time
+import sys
+import ctypes
 
-DEFAULT_DELAY = 0.01
-MIN_DELAY = 0.0001
-MAX_CPUS = 4
+# Performance constants for click engine
+DEFAULT_CLICK_INTERVAL = 0.01  # Minimum delay in seconds
+MAX_THREAD_COUNT = 8          # Thread pool limit
 
-# Optimized timing lookup table for micro-delays
-PRECISION_TIMINGS = tuple(i * 0.0001 for i in range(100))
+# OS-specific optimizations
+IS_WINDOWS = sys.platform == "win32"
 
-def get_optimized_delay(target_cps: float) -> float:
-    """Calculate optimal sleep interval to maximize clicks per second."""
-    if target_cps <= 0:
-        return DEFAULT_DELAY
-    calculated = 1.0 / target_cps
-    return max(MIN_DELAY, calculated)
-
-class PerformanceProfile:
-    """Cache structure for high-frequency clicker loops."""
-    __slots__ = ('click_count', 'start_time', 'last_click')
+if IS_WINDOWS:
+    # Increase process priority to reduce input latency
+    PROCESS_MODE_BACKGROUND_BEGIN = 0x00010000
+    KERNEL32 = ctypes.windll.kernel32
     
-    def __init__(self):
-        self.click_count = 0
-        self.start_time = time.perf_counter()
-        self.last_click = self.start_time
-        
-    def reset(self):
-        self.click_count = 0
-        self.start_time = time.perf_counter()
-        self.last_click = self.start_time
+    def set_high_performance_mode():
+        """Boosts process priority for millisecond precision"""
+        pid = KERNEL32.GetCurrentProcess()
+        # Set priority class to ABOVE_NORMAL_PRIORITY_CLASS (0x8000)
+        KERNEL32.SetPriorityClass(pid, 0x8000)
 
-ACTIVE_PROFILE = PerformanceProfile()
+# Event buffer settings
+BUFFER_SIZE = 1024
+QUEUE_TIMEOUT = 0.005
