@@ -1,38 +1,36 @@
-import json
-import os
-from typing import Dict, Any, Optional
+import time
+import pyautogui
+from typing import Tuple, Optional
 
-# Configuration paths and default structures
-CONFIG_PATH = "settings.json"
+class ClickProcessor:
+    """Handles mouse automation logic for the clicker."""
 
-def load_click_profile(profile_name: str) -> Dict[str, Any]:
-    """Reads click coordinates and intervals from json file."""
-    if not os.path.exists(CONFIG_PATH):
-        return {"interval": 0.1, "points": []}
-    
-    with open(CONFIG_PATH, 'r') as f:
-        data = json.load(f)
-        return data.get(profile_name, {})
+    def __init__(self, interval: float = 0.1) -> None:
+        """Initialize the processor with a click interval."""
+        self.interval: float = interval
 
-def save_click_profile(profile_name: str, config: Dict[str, Any]) -> bool:
-    """Persists current click settings to disk."""
-    try:
-        full_data = {}
-        if os.path.exists(CONFIG_PATH):
-            with open(CONFIG_PATH, 'r') as f:
-                full_data = json.load(f)
-        
-        full_data[profile_name] = config
-        
-        with open(CONFIG_PATH, 'w') as f:
-            json.dump(full_data, f, indent=4)
-        return True
-    except (IOError, TypeError):
-        return False
-
-def validate_coordinates(points: list) -> bool:
-    """Ensures point list follows x, y format."""
-    for p in points:
-        if not isinstance(p, dict) or 'x' not in p or 'y' not in p:
+    def perform_click(self, coordinates: Tuple[int, int]) -> bool:
+        """Executes a mouse click at the specified (x, y) coordinates."""
+        try:
+            x, y = coordinates
+            pyautogui.click(x, y)
+            time.sleep(self.interval)
+            return True
+        except Exception:
             return False
-    return True
+
+    def batch_click(self, positions: list[Tuple[int, int]], repeats: int = 1) -> None:
+        """Repeatedly clicks a sequence of screen coordinates."""
+        for _ in range(repeats):
+            for pos in positions:
+                self.perform_click(pos)
+
+    def get_screen_size(self) -> Tuple[int, int]:
+        """Returns the dimensions of the primary monitor."""
+        width, height = pyautogui.size()
+        return (width, height)
+
+    def validate_position(self, x: int, y: int) -> bool:
+        """Checks if coordinates fall within screen boundaries."""
+        width, height = self.get_screen_size()
+        return 0 <= x <= width and 0 <= y <= height
