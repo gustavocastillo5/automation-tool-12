@@ -1,32 +1,33 @@
-import json
-import os
-from typing import Dict, Any
+import logging
+import pyautogui
+import time
 
-CONFIG_PATH = "autoclicker_data.json"
+# Configure logging for automation failures
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('automation-tool-12')
 
-def load_click_settings() -> Dict[str, Any]:
-    """Load autoclicker configuration from local storage."""
-    if not os.path.exists(CONFIG_PATH):
-        return {"interval": 0.1, "button": "left", "repeat": 0}
-    
+def safe_click(x: int, y: int, interval: float = 0.1) -> bool:
+    """Executes a mouse click with boundary and system checks."""
     try:
-        with open(CONFIG_PATH, "r") as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+        # Validate screen boundaries to prevent invalid clicks
+        screen_width, screen_height = pyautogui.size()
+        if not (0 <= x < screen_width and 0 <= y < screen_height):
+            logger.error(f"coordinates ({x}, {y}) out of screen bounds")
+            return False
 
-def save_click_settings(data: Dict[str, Any]) -> bool:
-    """Persist autoclicker configuration to local storage."""
-    try:
-        with open(CONFIG_PATH, "w") as f:
-            json.dump(data, f, indent=4)
+        # Fail-safe: move mouse to corner to abort script
+        pyautogui.FAILSAFE = True
+        
+        pyautogui.click(x, y)
+        time.sleep(interval)
         return True
-    except IOError:
-        return False
 
-def validate_settings(settings: Dict[str, Any]) -> bool:
-    """Validate structure and types of settings dict."""
-    required_keys = {"interval", "button", "repeat"}
-    if not required_keys.issubset(settings.keys()):
+    except pyautogui.FailSafeException:
+        logger.warning("fail-safe triggered by user intervention")
         return False
-    return isinstance(settings["interval"], float) and settings["interval"] > 0
+    except pyautogui.PyAutoGUIException as e:
+        logger.error(f"pyautogui system error: {e}")
+        return False
+    except Exception as e:
+        logger.critical(f"unexpected runtime failure: {e}")
+        return False
