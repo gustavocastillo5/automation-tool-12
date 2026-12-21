@@ -1,36 +1,39 @@
-import time
+import logging
 import pyautogui
-from typing import Tuple, Optional
+import time
 
-class ClickProcessor:
-    """Handles mouse automation logic for the clicker."""
+# Configure logger for automation monitoring
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('processor')
 
-    def __init__(self, interval: float = 0.1) -> None:
-        """Initialize the processor with a click interval."""
-        self.interval: float = interval
+def perform_click(x: int, y: int, delay: float = 0.5):
+    """Executes a click event with basic safety bounds validation."""
+    try:
+        # Validate coordinates against screen resolution
+        screen_width, screen_height = pyautogui.size()
+        
+        if not (0 <= x <= screen_width and 0 <= y <= screen_height):
+            raise ValueError(f"Coordinates ({x}, {y}) out of bounds")
+            
+        # Execute action with failure monitoring
+        pyautogui.click(x, y)
+        time.sleep(delay)
+        logger.info(f"Successfully clicked at {x}, {y}")
+        
+    except pyautogui.FailSafeException:
+        logger.error("Fail-safe triggered: process aborted by user")
+    except ValueError as ve:
+        logger.warning(f"Validation error: {ve}")
+    except Exception as e:
+        logger.critical(f"Unexpected error during execution: {e}")
 
-    def perform_click(self, coordinates: Tuple[int, int]) -> bool:
-        """Executes a mouse click at the specified (x, y) coordinates."""
-        try:
-            x, y = coordinates
-            pyautogui.click(x, y)
-            time.sleep(self.interval)
-            return True
-        except Exception:
-            return False
+def batch_click_sequence(coords: list):
+    """Processes a list of coordinate tuples for automation."""
+    if not isinstance(coords, list) or not coords:
+        logger.error("Invalid input: coordinate sequence expected")
+        return
 
-    def batch_click(self, positions: list[Tuple[int, int]], repeats: int = 1) -> None:
-        """Repeatedly clicks a sequence of screen coordinates."""
-        for _ in range(repeats):
-            for pos in positions:
-                self.perform_click(pos)
-
-    def get_screen_size(self) -> Tuple[int, int]:
-        """Returns the dimensions of the primary monitor."""
-        width, height = pyautogui.size()
-        return (width, height)
-
-    def validate_position(self, x: int, y: int) -> bool:
-        """Checks if coordinates fall within screen boundaries."""
-        width, height = self.get_screen_size()
-        return 0 <= x <= width and 0 <= y <= height
+    for point in coords:
+        if len(point) != 2:
+            continue
+        perform_click(point[0], point[1])
