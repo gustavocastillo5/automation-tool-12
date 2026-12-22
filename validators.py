@@ -1,40 +1,40 @@
 import re
-from typing import Union, Tuple
+from typing import Dict, Any, Optional
 
-def validate_interval(interval: Union[int, float]) -> bool:
+def validate_click_config(config: Dict[str, Any]) -> bool:
     """
-    Validates that the click interval is a non-negative number.
+    Validates configuration schema for autoclicker settings.
+    Ensures interval, clicks, and coordinate values are within bounds.
+    """
+    required_keys = {'interval', 'clicks', 'x', 'y'}
+    if not all(key in config for key in required_keys):
+        return False
 
-    :param interval: The time delay in seconds between clicks.
-    :return: True if the interval is valid, False otherwise.
-    """
-    return isinstance(interval, (int, float)) and interval >= 0
+    # Validate numeric types and ranges
+    try:
+        if not (0.01 <= float(config['interval']) <= 60.0):
+            return False
+        if not (isinstance(config['clicks'], int) and config['clicks'] >= -1):
+            return False
+        if not (isinstance(config['x'], int) and isinstance(config['y'], int)):
+            return False
+    except (ValueError, TypeError):
+        return False
 
-def validate_coordinates(x: int, y: int) -> bool:
-    """
-    Checks if coordinates are non-negative integers.
+    return True
 
-    :param x: Horizontal screen position.
-    :param y: Vertical screen position.
-    :return: True if coordinates are valid screen pixels.
+def sanitize_macro_name(name: str) -> str:
     """
-    return all(isinstance(val, int) and val >= 0 for val in (x, y))
+    Cleans user-provided strings for macro storage.
+    Removes special characters to prevent path traversal issues.
+    """
+    return re.sub(r'[^a-zA-Z0-9_-]', '', name).strip()
 
-def validate_hotkey_string(hotkey: str) -> bool:
+def get_valid_int(value: Any, default: int = 0) -> int:
     """
-    Verifies that the hotkey string matches standard keyboard input patterns.
-
-    :param hotkey: The keyboard shortcut to trigger the autoclicker.
-    :return: True if format is valid, False otherwise.
+    Safely casts values to integer with fallback.
     """
-    pattern = r"^[a-zA-Z0-9\+\-_]+$"
-    return bool(re.match(pattern, hotkey))
-
-def validate_click_count(count: int) -> bool:
-    """
-    Ensures the click count is either positive or zero (infinite).
-
-    :param count: Total number of clicks to perform.
-    :return: True if the count is valid.
-    """
-    return isinstance(count, int) and count >= 0
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return default
