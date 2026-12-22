@@ -1,36 +1,30 @@
 class AutoclickerError(Exception):
-    """Base exception for automation-tool-12."""
+    """Base exception for all autoclicker tool errors."""
     pass
 
-class ConfigError(AutoclickerError):
-    """Raised when configuration values are invalid or missing."""
-    def __init__(self, key: str, value: any, reason: str):
+class ClickRateLimitError(AutoclickerError):
+    """Raised when the click frequency exceeds safety thresholds."""
+    def __init__(self, rate: float, max_rate: float):
+        self.rate = rate
+        self.max_rate = max_rate
+        super().__init__(f"Click rate {rate} Hz exceeds maximum allowed {max_rate} Hz")
+
+class HotkeyRegistrationError(AutoclickerError):
+    """Raised when a global hotkey fails to bind."""
+    def __init__(self, key: str, reason: str):
         self.key = key
-        self.value = value
         self.reason = reason
-        message = f"Invalid configuration for '{key}' (value: {value}): {reason}"
-        super().__init__(message)
+        super().__init__(f"Failed to register hotkey '{key}': {reason}")
 
-class ClickerExecutionError(AutoclickerError):
-    """Raised when the autoclicker fails to execute an action."""
-    def __init__(self, action: str, details: str):
-        self.action = action
-        self.details = details
-        message = f"Failed to execute clicker action '{action}': {details}"
-        super().__init__(message)
+class StateTransitionError(AutoclickerError):
+    """Raised when an invalid state change is attempted."""
+    def __init__(self, current_state: str, target_state: str):
+        self.current_state = current_state
+        self.target_state = target_state
+        super().__init__(f"Invalid state transition from '{current_state}' to '{target_state}'")
 
-class CoordinateOutOfBoundsError(AutoclickerError):
-    """Raised when target coordinates are outside screen boundaries."""
-    def __init__(self, x: int, y: int, max_x: int, max_y: int):
-        self.x = x
-        self.y = y
-        message = f"Coordinates ({x}, {y}) exceed screen limits ({max_x}, {max_y})."
-        super().__init__(message)
-
-class RateLimitExceededError(AutoclickerError):
-    """Raised when CPS (clicks per second) exceeds safety limits."""
-    def __init__(self, current_cps: float, max_cps: float):
-        self.current_cps = current_cps
-        self.max_cps = max_cps
-        message = f"Requested CPS ({current_cps}) exceeds safety maximum ({max_cps})."
-        super().__init__(message)
+class TargetNotFoundError(AutoclickerError):
+    """Raised when a visual click target cannot be located on screen."""
+    def __init__(self, target_name: str):
+        self.target_name = target_name
+        super().__init__(f"Visual target '{target_name}' not found on display")
