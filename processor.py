@@ -1,39 +1,32 @@
-import logging
-import pyautogui
 import time
+from functools import lru_cache
 
-# Configure logger for automation monitoring
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('processor')
+class ClickProcessor:
+    def __init__(self, target_cps: int = 10):
+        self.target_cps = target_cps
+        self.interval = 1.0 / target_cps if target_cps > 0 else 0.0
+        self._last_click_time = 0.0
 
-def perform_click(x: int, y: int, delay: float = 0.5):
-    """Executes a click event with basic safety bounds validation."""
-    try:
-        # Validate coordinates against screen resolution
-        screen_width, screen_height = pyautogui.size()
-        
-        if not (0 <= x <= screen_width and 0 <= y <= screen_height):
-            raise ValueError(f"Coordinates ({x}, {y}) out of bounds")
-            
-        # Execute action with failure monitoring
-        pyautogui.click(x, y)
-        time.sleep(delay)
-        logger.info(f"Successfully clicked at {x}, {y}")
-        
-    except pyautogui.FailSafeException:
-        logger.error("Fail-safe triggered: process aborted by user")
-    except ValueError as ve:
-        logger.warning(f"Validation error: {ve}")
-    except Exception as e:
-        logger.critical(f"Unexpected error during execution: {e}")
+    @lru_cache(maxsize=128)
+    def calculate_delay(self, cps: int) -> float:
+        """Calculate precise interval between clicks based on target CPS."""
+        if cps <= 0:
+            return 0.0
+        return 1.0 / float(cps)
 
-def batch_click_sequence(coords: list):
-    """Processes a list of coordinate tuples for automation."""
-    if not isinstance(coords, list) or not coords:
-        logger.error("Invalid input: coordinate sequence expected")
-        return
+    def set_cps(self, cps: int) -> None:
+        """Update CPS and precompute interval for zero-overhead loop access."""
+        self.target_cps = cps
+        self.interval = self.calculate_delay(cps)
 
-    for point in coords:
-        if len(point) != 2:
-            continue
-        perform_click(point[0], point[1])
+    def should_click(self) -> bool:
+        """High-frequency check to determine if the next click should execute."""
+        current_time = time.perf_counter()
+        if current_time - self._last_click_time >= self.interval:
+            self._last_click_time = current_time
+            return True
+        return False
+
+    def reset(self) -> None:
+        """Reset internal timing state."""
+        self._last_click_time = 0.0
