@@ -1,24 +1,41 @@
-class ValidationError(Exception):
-    """Custom exception for configuration errors."""
+import time
+
+class ConfigValidationError(Exception):
     pass
 
-def validate_click_settings(interval, clicks):
-    """
-    Validates user input for autoclicker configuration.
-    Ensures values are positive and within reasonable limits.
-    """
-    if not isinstance(interval, (int, float)) or interval < 0.01:
-        raise ValidationError("Interval must be a number at least 0.01 seconds.")
+def validate_click_interval(interval: float) -> float:
+    """Ensure click interval is within safe and practical limits."""
+    try:
+        val = float(interval)
+    except (TypeError, ValueError):
+        raise ConfigValidationError("Click interval must be a valid number")
     
-    if not isinstance(clicks, int) or clicks < 0:
-        raise ValidationError("Click count must be a non-negative integer.")
-    
-    return True
+    if val < 0.01:
+        raise ConfigValidationError("Click interval cannot be less than 0.01 seconds")
+    if val > 3600.0:
+        raise ConfigValidationError("Click interval exceeds maximum limit of 3600 seconds")
+    return val
 
-def validate_coordinate_range(x, y, screen_width, screen_height):
-    """
-    Ensures coordinates are within screen bounds.
-    """
-    if not (0 <= x <= screen_width and 0 <= y <= screen_height):
-        raise ValidationError(f"Coordinates ({x}, {y}) out of screen bounds.")
-    return True
+def validate_coordinate(x: int, y: int) -> tuple[int, int]:
+    """Validate screen coordinate inputs for the autoclicker."""
+    try:
+        coord_x = int(x)
+        coord_y = int(y)
+    except (TypeError, ValueError):
+        raise ConfigValidationError("Screen coordinates must be integers")
+    
+    if coord_x < 0 or coord_y < 0:
+        raise ConfigValidationError("Screen coordinates cannot be negative")
+    
+    return coord_x, coord_y
+
+def validate_click_count(count: int) -> int:
+    """Validate the total number of clicks requested."""
+    try:
+        clicks = int(count)
+    except (TypeError, ValueError):
+        raise ConfigValidationError("Click count must be an integer")
+    
+    if clicks != -1 and clicks <= 0:
+        raise ConfigValidationError("Click count must be positive or -1 for infinite")
+    return clicks
