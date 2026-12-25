@@ -1,33 +1,30 @@
+import time
+import functools
 import logging
-import pyautogui
-from typing import Tuple, Optional
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('automation-tool-12')
 
-def safe_click(x: int, y: int) -> bool:
-    """Performs a click with bounds checking and failure handling."""
-    try:
-        screen_width, screen_height = pyautogui.size()
-        
-        # Validate coordinates against screen resolution
-        if not (0 <= x < screen_width and 0 <= y < screen_height):
-            logger.error(f"Coordinates ({x}, {y}) out of screen bounds.")
-            return False
-            
-        pyautogui.click(x, y)
-        return True
-    except pyautogui.FailSafeException:
-        logger.critical("Fail-safe triggered by user. Exiting action.")
-        return False
-    except Exception as e:
-        logger.error(f"Unexpected automation error: {e}")
-        return False
+def retry_operation(max_retries=3, delay=1.0, backoff=2.0):
+    """Decorator to apply exponential backoff retry logic to network operations."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            current_delay = delay
+            for attempt in range(1, max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == max_retries:
+                        logger.error(f"Operation {func.__name__} failed after {max_retries} attempts: {e}")
+                        raise
+                    
+                    logger.warning(f"Attempt {attempt} for {func.__name__} failed: {e}. Retrying in {current_delay}s...")
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return None
+        return wrapper
+    return decorator
 
-def validate_interval(interval: float) -> float:
-    """Ensures click interval is within reasonable performance limits."""
-    MIN_INTERVAL = 0.05
-    if interval < MIN_INTERVAL:
-        logger.warning(f"Interval {interval} too low. Capping to {MIN_INTERVAL}.")
-        return MIN_INTERVAL
-    return interval
+class NetworkError(Exception):
+    """Custom exception for network operation failures in autoclicker sync."""
+    pass
