@@ -1,41 +1,21 @@
-import time
-
-class ConfigValidationError(Exception):
-    pass
-
-def validate_click_interval(interval: float) -> float:
-    """Ensure click interval is within safe and practical limits."""
-    try:
-        val = float(interval)
-    except (TypeError, ValueError):
-        raise ConfigValidationError("Click interval must be a valid number")
+def validate_click_params(interval, count):
+    """Validates autoclicker parameters to prevent invalid execution."""
+    if not isinstance(interval, (int, float)) or interval < 0.01:
+        raise ValueError(f"Invalid interval: {interval}. Must be a float >= 0.01.")
     
-    if val < 0.01:
-        raise ConfigValidationError("Click interval cannot be less than 0.01 seconds")
-    if val > 3600.0:
-        raise ConfigValidationError("Click interval exceeds maximum limit of 3600 seconds")
-    return val
+    if not isinstance(count, int) or count < -1:
+        raise ValueError(f"Invalid count: {count}. Must be an integer >= -1.")
+    
+    return True
 
-def validate_coordinate(x: int, y: int) -> tuple[int, int]:
-    """Validate screen coordinate inputs for the autoclicker."""
-    try:
-        coord_x = int(x)
-        coord_y = int(y)
-    except (TypeError, ValueError):
-        raise ConfigValidationError("Screen coordinates must be integers")
-    
-    if coord_x < 0 or coord_y < 0:
-        raise ConfigValidationError("Screen coordinates cannot be negative")
-    
-    return coord_x, coord_y
+def sanitize_coordinates(x, y, screen_width, screen_height):
+    """Ensures coordinates are within screen boundaries."""
+    valid_x = max(0, min(x, screen_width))
+    valid_y = max(0, min(y, screen_height))
+    return (valid_x, valid_y)
 
-def validate_click_count(count: int) -> int:
-    """Validate the total number of clicks requested."""
-    try:
-        clicks = int(count)
-    except (TypeError, ValueError):
-        raise ConfigValidationError("Click count must be an integer")
-    
-    if clicks != -1 and clicks <= 0:
-        raise ConfigValidationError("Click count must be positive or -1 for infinite")
-    return clicks
+def check_process_state(running_flag):
+    """Verifies the operational status of the automation loop."""
+    if not isinstance(running_flag, bool):
+        return False
+    return running_flag
