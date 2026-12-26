@@ -1,33 +1,48 @@
 import json
 import os
 
-# default configuration settings for the autoclicker
+CONFIG_FILE = "autoclicker_config.json"
+
 DEFAULT_CONFIG = {
-    "interval": 0.1,
-    "button": "left",
-    "repeat": True,
-    "hotkey": "f8"
+    "cps": 10,
+    "hotkey": "F6",
+    "click_type": "left",
+    "toggle_mode": True,
+    "sound_enabled": False
 }
 
-CONFIG_FILE = "settings.json"
-
 def load_config():
-    """loads configuration from json file or returns defaults"""
+    """Load configuration from disk or return defaults."""
     if not os.path.exists(CONFIG_FILE):
-        return DEFAULT_CONFIG
-
+        save_config(DEFAULT_CONFIG)
+        return DEFAULT_CONFIG.copy()
+    
     try:
         with open(CONFIG_FILE, "r") as f:
-            user_config = json.load(f)
-            # merge user settings with defaults to handle missing keys
-            return {**DEFAULT_CONFIG, **user_config}
+            data = json.load(f)
+            # Merge with defaults to ensure all keys exist
+            config = DEFAULT_CONFIG.copy()
+            config.update(data)
+            return config
     except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG
+        return DEFAULT_CONFIG.copy()
 
 def save_config(config_data):
-    """persists current configuration to json file"""
+    """Save current configuration dictionary to disk."""
     try:
         with open(CONFIG_FILE, "w") as f:
             json.dump(config_data, f, indent=4)
     except IOError as e:
-        print(f"failed to save configuration: {e}")
+        print(f"Failed to save configuration: {e}")
+
+class AppConfig:
+    """Singleton-like configuration manager for the autoclicker."""
+    def __init__(self):
+        self._data = load_config()
+
+    def get(self, key):
+        return self._data.get(key)
+
+    def set(self, key, value):
+        self._data[key] = value
+        save_config(self._data)
