@@ -1,45 +1,28 @@
 import time
-from typing import Tuple, Optional
+import pyautogui
+import random
 
-def get_coordinates(x: int, y: int) -> Tuple[int, int]:
-    """Validate and return screen coordinates as a tuple.
+def safe_click(x: int, y: int, interval: float = 0.1):
+    """Move mouse to coordinates and perform a click with randomized delay."""
+    pyautogui.moveTo(x, y, duration=0.2)
+    time.sleep(interval + random.uniform(0, 0.05))
+    pyautogui.click()
 
-    Args:
-        x: The horizontal coordinate.
-        y: The vertical coordinate.
+def get_screen_center():
+    """Retrieve the center coordinates of the primary display."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
 
-    Returns:
-        A tuple containing validated x and y coordinates.
-    """
-    return max(0, x), max(0, y)
+def wait_for_seconds(duration: float, jitter: bool = True):
+    """Pause execution for a specific duration with optional jitter."""
+    sleep_time = duration + (random.uniform(0, 0.5) if jitter else 0)
+    time.sleep(sleep_time)
 
-def format_delay(seconds: float) -> str:
-    """Convert seconds into a readable string format for logs.
+def perform_drag(start_pos: tuple, end_pos: tuple):
+    """Execute a smooth drag operation between two points."""
+    pyautogui.moveTo(start_pos[0], start_pos[1])
+    pyautogui.dragTo(end_pos[0], end_pos[1], duration=0.5, button='left')
 
-    Args:
-        seconds: Duration in seconds.
-
-    Returns:
-        Formatted string representation of time.
-    """
-    return f"{seconds:.3f}s"
-
-def throttle_execution(interval: float) -> None:
-    """Pause execution to maintain click rate stability.
-
-    Args:
-        interval: Seconds to sleep between operations.
-    """
-    if interval > 0:
-        time.sleep(interval)
-
-def validate_click_count(count: int) -> int:
-    """Ensure the click count is a positive integer.
-
-    Args:
-        count: Number of clicks requested.
-
-    Returns:
-        Validated integer count.
-    """
-    return max(1, count)
+def check_safety_stop():
+    """Abort operation if mouse moves to screen corner."""
+    pyautogui.FAILSAFE = True
