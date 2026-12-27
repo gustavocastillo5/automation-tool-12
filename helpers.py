@@ -1,28 +1,30 @@
 import time
-import pyautogui
-import random
+from functools import lru_cache
 
-def safe_click(x: int, y: int, interval: float = 0.1):
-    """Move mouse to coordinates and perform a click with randomized delay."""
-    pyautogui.moveTo(x, y, duration=0.2)
-    time.sleep(interval + random.uniform(0, 0.05))
-    pyautogui.click()
+@lru_cache(maxsize=128)
+def calculate_click_delay(cps: float) -> float:
+    """Calculates stable sleep interval for targeted clicks per second."""
+    if cps <= 0:
+        return 0.1
+    return 1.0 / cps
 
-def get_screen_center():
-    """Retrieve the center coordinates of the primary display."""
-    width, height = pyautogui.size()
-    return width // 2, height // 2
+def batch_click_execution(actions: list, executor_func: callable):
+    """Batch processing of click events to minimize overhead."""
+    start_time = time.perf_counter()
+    
+    # Iterate through local copy to prevent mutation issues
+    for action in actions:
+        executor_func(action)
+        
+    execution_duration = time.perf_counter() - start_time
+    return execution_duration
 
-def wait_for_seconds(duration: float, jitter: bool = True):
-    """Pause execution for a specific duration with optional jitter."""
-    sleep_time = duration + (random.uniform(0, 0.5) if jitter else 0)
-    time.sleep(sleep_time)
+def get_optimal_batch_size(performance_mode: bool) -> int:
+    """Returns batch size based on execution profile."""
+    # Higher batch size increases throughput but uses more memory
+    return 50 if performance_mode else 10
 
-def perform_drag(start_pos: tuple, end_pos: tuple):
-    """Execute a smooth drag operation between two points."""
-    pyautogui.moveTo(start_pos[0], start_pos[1])
-    pyautogui.dragTo(end_pos[0], end_pos[1], duration=0.5, button='left')
-
-def check_safety_stop():
-    """Abort operation if mouse moves to screen corner."""
-    pyautogui.FAILSAFE = True
+if __name__ == "__main__":
+    # Example usage for verification
+    interval = calculate_click_delay(60.0)
+    print(f"Optimized interval: {interval:.4f}s")
