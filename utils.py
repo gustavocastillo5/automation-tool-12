@@ -5,7 +5,6 @@ import logging
 logger = logging.getLogger('automation-tool-12')
 
 def retry_operation(max_retries=3, delay=1.0, backoff=2.0):
-    """Decorator to retry network or click operations upon failure."""
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
@@ -15,20 +14,23 @@ def retry_operation(max_retries=3, delay=1.0, backoff=2.0):
                     return func(*args, **kwargs)
                 except Exception as e:
                     if attempt == max_retries:
-                        logger.error(f"Operation '{func.__name__}' failed after {max_retries} attempts: {e}")
+                        logger.error(f'Operation {func.__name__} failed after {max_retries} attempts: {e}')
                         raise
                     
-                    logger.warning(f"Attempt {attempt} for '{func.__name__}' failed: {e}. Retrying in {current_delay}s...")
+                    logger.warning(f'Attempt {attempt} failed for {func.__name__}: {e}. Retrying in {current_delay}s...')
                     time.sleep(current_delay)
                     current_delay *= backoff
             return None
         return wrapper
     return decorator
 
-def safe_execute(func, *args, default=None, **kwargs):
-    """Execute a function safely, returning a default value on exception."""
+def safe_request_handler(request_func, *args, **kwargs):
+    @retry_operation(max_retries=3, delay=0.5)
+    def execute():
+        return request_func(*args, **kwargs)
+    
     try:
-        return func(*args, **kwargs)
-    except Exception as e:
-        logger.error(f"Safe execution caught error in {func.__name__}: {e}")
-        return default
+        return execute()
+    except Exception as exc:
+        logger.critical(f'Critical network failure during execution: {exc}')
+        return None
