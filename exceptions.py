@@ -1,23 +1,30 @@
-class AutoClickerError(Exception):
-    """Base exception for all automation-tool-12 errors."""
+class ValidationError(Exception):
+    """Custom exception for configuration or input errors."""
     pass
 
+def validate_click_params(interval, count):
+    """
+    Validates input parameters for the autoclicker loop.
+    
+    Args:
+        interval (float): Seconds between clicks.
+        count (int): Number of clicks to perform.
 
-class ConfigError(AutoClickerError):
-    """Raised when configuration validation fails."""
-    pass
+    Raises:
+        ValidationError: If inputs are non-positive.
+    """
+    if not isinstance(interval, (int, float)) or interval <= 0:
+        raise ValidationError(f"Interval must be a positive number, got {interval}")
+    
+    if not isinstance(count, int) or count < 0:
+        raise ValidationError(f"Count must be a non-negative integer, got {count}")
 
-
-class ClickerExecutionError(AutoClickerError):
-    """Raised during unexpected runtime failures in the clicking loop."""
-    pass
-
-
-class HotkeyRegistrationError(AutoClickerError):
-    """Raised when a global hotkey fails to register."""
-    pass
-
-
-class TargetNotFoundError(AutoClickerError):
-    """Raised when a designated screen target cannot be located."""
-    pass
+def validate_coordinates(x, y):
+    """
+    Ensures screen coordinates are within reasonable bounds.
+    """
+    if not isinstance(x, int) or not isinstance(y, int):
+        raise ValidationError("Coordinates must be integers")
+    
+    if x < 0 or y < 0:
+        raise ValidationError(f"Coordinates cannot be negative: ({x}, {y})")
