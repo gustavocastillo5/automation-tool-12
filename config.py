@@ -1,48 +1,27 @@
 import json
-import os
+from typing import Dict, Any, Optional
+from pathlib import Path
 
-CONFIG_FILE = "autoclicker_config.json"
+class ConfigManager:
+    """Handles loading and saving of autoclicker configuration parameters."""
 
-DEFAULT_CONFIG = {
-    "cps": 10,
-    "hotkey": "F6",
-    "click_type": "left",
-    "toggle_mode": True,
-    "sound_enabled": False
-}
+    def __init__(self, filepath: str = "config.json") -> None:
+        self.filepath: Path = Path(filepath)
+        self.settings: Dict[str, Any] = {"interval": 0.1, "button": "left", "repeat": -1}
 
-def load_config():
-    """Load configuration from disk or return defaults."""
-    if not os.path.exists(CONFIG_FILE):
-        save_config(DEFAULT_CONFIG)
-        return DEFAULT_CONFIG.copy()
-    
-    try:
-        with open(CONFIG_FILE, "r") as f:
-            data = json.load(f)
-            # Merge with defaults to ensure all keys exist
-            config = DEFAULT_CONFIG.copy()
-            config.update(data)
-            return config
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG.copy()
+    def load(self) -> Dict[str, Any]:
+        """Reads configuration from local JSON file if it exists."""
+        if self.filepath.exists():
+            with open(self.filepath, "r") as f:
+                self.settings.update(json.load(f))
+        return self.settings
 
-def save_config(config_data):
-    """Save current configuration dictionary to disk."""
-    try:
-        with open(CONFIG_FILE, "w") as f:
-            json.dump(config_data, f, indent=4)
-    except IOError as e:
-        print(f"Failed to save configuration: {e}")
+    def save(self, new_settings: Dict[str, Any]) -> None:
+        """Updates settings and persists to the filesystem."""
+        self.settings.update(new_settings)
+        with open(self.filepath, "w") as f:
+            json.dump(self.settings, f, indent=4)
 
-class AppConfig:
-    """Singleton-like configuration manager for the autoclicker."""
-    def __init__(self):
-        self._data = load_config()
-
-    def get(self, key):
-        return self._data.get(key)
-
-    def set(self, key, value):
-        self._data[key] = value
-        save_config(self._data)
+    def get(self, key: str, default: Optional[Any] = None) -> Any:
+        """Retrieves a specific configuration value safely."""
+        return self.settings.get(key, default)
