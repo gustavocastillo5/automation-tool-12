@@ -1,30 +1,35 @@
 import time
-from functools import lru_cache
+import functools
+import logging
 
-@lru_cache(maxsize=128)
-def calculate_click_delay(cps: float) -> float:
-    """Calculates stable sleep interval for targeted clicks per second."""
-    if cps <= 0:
-        return 0.1
-    return 1.0 / cps
+logger = logging.getLogger(__name__)
 
-def batch_click_execution(actions: list, executor_func: callable):
-    """Batch processing of click events to minimize overhead."""
-    start_time = time.perf_counter()
-    
-    # Iterate through local copy to prevent mutation issues
-    for action in actions:
-        executor_func(action)
-        
-    execution_duration = time.perf_counter() - start_time
-    return execution_duration
+def retry_network_op(retries=3, delay=2, exceptions=(ConnectionError, TimeoutError)):
+    """
+    Decorator to retry network-bound operations with exponential backoff.
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            current_delay = delay
+            
+            for attempt in range(retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+                    logger.warning(f"Attempt {attempt + 1} failed: {e}. Retrying in {current_delay}s...")
+                    time.sleep(current_delay)
+                    current_delay *= 2
+            
+            logger.error(f"Operation failed after {retries} attempts.")
+            raise last_exception
+        return wrapper
+    return decorator
 
-def get_optimal_batch_size(performance_mode: bool) -> int:
-    """Returns batch size based on execution profile."""
-    # Higher batch size increases throughput but uses more memory
-    return 50 if performance_mode else 10
-
-if __name__ == "__main__":
-    # Example usage for verification
-    interval = calculate_click_delay(60.0)
-    print(f"Optimized interval: {interval:.4f}s")
+def validate_response(data):
+    """
+    Simple check for non-empty network responses.
+    """
+    return data is not None and len(data) > 0
