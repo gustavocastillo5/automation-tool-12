@@ -1,30 +1,29 @@
-class ValidationError(Exception):
-    """Custom exception for configuration or input errors."""
+from typing import Optional
+
+class AutomationError(Exception):
+    """Base exception class for automation-tool-12."""
+    def __init__(self, message: str, code: Optional[int] = None) -> None:
+        self.message: str = message
+        self.code: Optional[int] = code
+        super().__init__(self.message)
+
+class ClickerConfigurationError(AutomationError):
+    """Raised when the autoclicker configuration is invalid."""
     pass
 
-def validate_click_params(interval, count):
-    """
-    Validates input parameters for the autoclicker loop.
-    
-    Args:
-        interval (float): Seconds between clicks.
-        count (int): Number of clicks to perform.
+class InputDeviceError(AutomationError):
+    """Raised when peripheral access fails or is blocked."""
+    pass
 
-    Raises:
-        ValidationError: If inputs are non-positive.
-    """
-    if not isinstance(interval, (int, float)) or interval <= 0:
-        raise ValidationError(f"Interval must be a positive number, got {interval}")
-    
-    if not isinstance(count, int) or count < 0:
-        raise ValidationError(f"Count must be a non-negative integer, got {count}")
+class ExecutionTimeoutError(AutomationError):
+    """Raised when an automation sequence exceeds defined limits."""
+    pass
 
-def validate_coordinates(x, y):
-    """
-    Ensures screen coordinates are within reasonable bounds.
-    """
-    if not isinstance(x, int) or not isinstance(y, int):
-        raise ValidationError("Coordinates must be integers")
-    
-    if x < 0 or y < 0:
-        raise ValidationError(f"Coordinates cannot be negative: ({x}, {y})")
+class TargetNotFoundError(AutomationError):
+    """Raised when the UI target element is not detected."""
+    def __init__(self, target_name: str) -> None:
+        super().__init__(f"Target element '{target_name}' could not be located.", 404)
+
+class InterruptSignalError(AutomationError):
+    """Raised when the process is terminated by the user."""
+    pass
