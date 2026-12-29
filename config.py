@@ -1,27 +1,37 @@
 import json
-from typing import Dict, Any, Optional
-from pathlib import Path
+import os
+from typing import Dict, Any
 
-class ConfigManager:
-    """Handles loading and saving of autoclicker configuration parameters."""
+DEFAULT_CONFIG: Dict[str, Any] = {
+    "click_interval_ms": 100,
+    "click_button": "left",
+    "hold_delay_ms": 10,
+    "toggle_key": "f6",
+    "safety_stop_enabled": True,
+    "max_clicks_per_second": 50
+}
 
-    def __init__(self, filepath: str = "config.json") -> None:
-        self.filepath: Path = Path(filepath)
-        self.settings: Dict[str, Any] = {"interval": 0.1, "button": "left", "repeat": -1}
+class ConfigLoader:
+    def __init__(self, config_path: str = "config.json") -> None:
+        self.config_path = config_path
 
     def load(self) -> Dict[str, Any]:
-        """Reads configuration from local JSON file if it exists."""
-        if self.filepath.exists():
-            with open(self.filepath, "r") as f:
-                self.settings.update(json.load(f))
-        return self.settings
+        config = DEFAULT_CONFIG.copy()
+        
+        if os.path.exists(self.config_path):
+            try:
+                with open(self.config_path, "r", encoding="utf-8") as f:
+                    user_config = json.load(f)
+                    if isinstance(user_config, dict):
+                        config.update(user_config)
+            except (json.JSONDecodeError, IOError):
+                pass
+                
+        return config
 
-    def save(self, new_settings: Dict[str, Any]) -> None:
-        """Updates settings and persists to the filesystem."""
-        self.settings.update(new_settings)
-        with open(self.filepath, "w") as f:
-            json.dump(self.settings, f, indent=4)
-
-    def get(self, key: str, default: Optional[Any] = None) -> Any:
-        """Retrieves a specific configuration value safely."""
-        return self.settings.get(key, default)
+    def save(self, config: Dict[str, Any]) -> None:
+        try:
+            with open(self.config_path, "w", encoding="utf-8") as f:
+                json.dump(config, f, indent=4)
+        except IOError:
+            pass
