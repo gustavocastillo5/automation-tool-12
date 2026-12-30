@@ -1,29 +1,33 @@
-from typing import Optional
-
-class AutomationError(Exception):
-    """Base exception class for automation-tool-12."""
-    def __init__(self, message: str, code: Optional[int] = None) -> None:
-        self.message: str = message
-        self.code: Optional[int] = code
-        super().__init__(self.message)
-
-class ClickerConfigurationError(AutomationError):
-    """Raised when the autoclicker configuration is invalid."""
+class AutoclickerError(Exception):
+    """Base exception for automation-tool-12."""
     pass
 
-class InputDeviceError(AutomationError):
-    """Raised when peripheral access fails or is blocked."""
+class ConfigurationError(AutoclickerError):
+    """Raised when settings are invalid or missing."""
     pass
 
-class ExecutionTimeoutError(AutomationError):
-    """Raised when an automation sequence exceeds defined limits."""
+class InputDeviceError(AutoclickerError):
+    """Raised when the mouse or keyboard cannot be accessed."""
     pass
 
-class TargetNotFoundError(AutomationError):
-    """Raised when the UI target element is not detected."""
-    def __init__(self, target_name: str) -> None:
-        super().__init__(f"Target element '{target_name}' could not be located.", 404)
-
-class InterruptSignalError(AutomationError):
-    """Raised when the process is terminated by the user."""
+class ExecutionTimeoutError(AutoclickerError):
+    """Raised when click operations exceed allowed duration."""
     pass
+
+def validate_click_interval(interval: float):
+    """Ensures click interval is within safe operating bounds."""
+    if interval < 0.01:
+        raise ConfigurationError(f"Interval {interval}s too low; may crash OS.")
+    if interval > 60.0:
+        raise ConfigurationError(f"Interval {interval}s too high; check settings.")
+
+def handle_device_access(func):
+    """Decorator for catching input device related errors."""
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except PermissionError as e:
+            raise InputDeviceError("Insufficient privileges to control mouse.") from e
+        except Exception as e:
+            raise AutoclickerError(f"Unexpected automation failure: {str(e)}") from e
+    return wrapper
