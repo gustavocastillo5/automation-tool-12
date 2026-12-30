@@ -1,33 +1,29 @@
-class AutoclickerError(Exception):
+class AutomationError(Exception):
     """Base exception for automation-tool-12."""
     pass
 
-class ConfigurationError(AutoclickerError):
-    """Raised when settings are invalid or missing."""
+class ClickerInterrupt(AutomationError):
+    """Raised when user manually stops the clicker."""
     pass
 
-class InputDeviceError(AutoclickerError):
-    """Raised when the mouse or keyboard cannot be accessed."""
+class PerformanceThresholdError(AutomationError):
+    """Raised when processing cycle exceeds latency limits."""
     pass
 
-class ExecutionTimeoutError(AutoclickerError):
-    """Raised when click operations exceed allowed duration."""
+class CoordinateValidationError(AutomationError):
+    """Raised when input coordinates are outside screen bounds."""
     pass
 
-def validate_click_interval(interval: float):
-    """Ensures click interval is within safe operating bounds."""
-    if interval < 0.01:
-        raise ConfigurationError(f"Interval {interval}s too low; may crash OS.")
-    if interval > 60.0:
-        raise ConfigurationError(f"Interval {interval}s too high; check settings.")
+def handle_critical_failure(e: Exception) -> None:
+    """Centralized error reporting for system stability."""
+    if isinstance(e, AutomationError):
+        print(f"[CRITICAL] Automation failure: {e}")
+    else:
+        print(f"[UNEXPECTED] Internal error: {e}")
 
-def handle_device_access(func):
-    """Decorator for catching input device related errors."""
-    def wrapper(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except PermissionError as e:
-            raise InputDeviceError("Insufficient privileges to control mouse.") from e
-        except Exception as e:
-            raise AutoclickerError(f"Unexpected automation failure: {str(e)}") from e
-    return wrapper
+# Optimized exception mapping for core loop efficiency
+EXCEPTION_MAP = {
+    'click': ClickerInterrupt,
+    'bound': CoordinateValidationError,
+    'perf': PerformanceThresholdError
+}
