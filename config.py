@@ -1,35 +1,30 @@
 import os
-from typing import Dict, Any
 
-class AppConfig:
-    """Central configuration management for the autoclicker."""
+class Config:
+    """Centralized configuration management for automation-tool-12."""
     
     def __init__(self):
-        self.settings: Dict[str, Any] = {
-            "click_interval": 0.1,
-            "button": "left",
-            "random_delay_enabled": True,
-            "max_attempts": 1000,
-            "log_file": "automation.log"
-        }
-
-    def update_setting(self, key: str, value: Any) -> None:
-        """Updates a specific configuration key if it exists."""
-        if key in self.settings:
-            self.settings[key] = value
-        else:
-            raise ValueError(f"Invalid setting key: {key}")
+        self.click_interval = float(os.getenv('CLICK_INTERVAL', 0.1))
+        self.max_threads = int(os.getenv('MAX_THREADS', 4))
+        self.log_path = 'automation.log'
+        self.retry_limit = 3
+        self.debug_mode = True
 
     @property
-    def interval(self) -> float:
-        return float(self.settings.get("click_interval", 0.1))
+    def settings(self) -> dict:
+        """Return current configuration as a dictionary."""
+        return {
+            "interval": self.click_interval,
+            "threads": self.max_threads,
+            "log": self.log_path,
+            "retries": self.retry_limit
+        }
 
-    def load_environment_overrides(self) -> None:
-        """Overrides defaults using environment variables if present."""
-        env_val = os.getenv("CLICK_INTERVAL")
-        if env_val:
-            self.settings["click_interval"] = float(env_val)
+    def update_interval(self, new_val: float) -> None:
+        """Update interval with basic validation."""
+        if new_val > 0:
+            self.click_interval = new_val
 
-# Instantiate singleton for global access
-config = AppConfig()
-config.load_environment_overrides()
+def get_config() -> Config:
+    """Factory method for config retrieval."""
+    return Config()
