@@ -1,37 +1,35 @@
-import json
 import os
 from typing import Dict, Any
 
-DEFAULT_CONFIG: Dict[str, Any] = {
-    "click_interval_ms": 100,
-    "click_button": "left",
-    "hold_delay_ms": 10,
-    "toggle_key": "f6",
-    "safety_stop_enabled": True,
-    "max_clicks_per_second": 50
-}
+class AppConfig:
+    """Central configuration management for the autoclicker."""
+    
+    def __init__(self):
+        self.settings: Dict[str, Any] = {
+            "click_interval": 0.1,
+            "button": "left",
+            "random_delay_enabled": True,
+            "max_attempts": 1000,
+            "log_file": "automation.log"
+        }
 
-class ConfigLoader:
-    def __init__(self, config_path: str = "config.json") -> None:
-        self.config_path = config_path
+    def update_setting(self, key: str, value: Any) -> None:
+        """Updates a specific configuration key if it exists."""
+        if key in self.settings:
+            self.settings[key] = value
+        else:
+            raise ValueError(f"Invalid setting key: {key}")
 
-    def load(self) -> Dict[str, Any]:
-        config = DEFAULT_CONFIG.copy()
-        
-        if os.path.exists(self.config_path):
-            try:
-                with open(self.config_path, "r", encoding="utf-8") as f:
-                    user_config = json.load(f)
-                    if isinstance(user_config, dict):
-                        config.update(user_config)
-            except (json.JSONDecodeError, IOError):
-                pass
-                
-        return config
+    @property
+    def interval(self) -> float:
+        return float(self.settings.get("click_interval", 0.1))
 
-    def save(self, config: Dict[str, Any]) -> None:
-        try:
-            with open(self.config_path, "w", encoding="utf-8") as f:
-                json.dump(config, f, indent=4)
-        except IOError:
-            pass
+    def load_environment_overrides(self) -> None:
+        """Overrides defaults using environment variables if present."""
+        env_val = os.getenv("CLICK_INTERVAL")
+        if env_val:
+            self.settings["click_interval"] = float(env_val)
+
+# Instantiate singleton for global access
+config = AppConfig()
+config.load_environment_overrides()
