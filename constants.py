@@ -1,26 +1,29 @@
-# Performance optimization constants for automation-tool-12 (autoclicker)
+import os
 
-# Minimum delay between clicks in milliseconds to prevent CPU throttling
-MIN_CLICK_INTERVAL_MS = 1
+# Application configuration constants
+APP_NAME = "automation-tool-12"
+DEFAULT_CLICK_INTERVAL = 0.1
+MAX_CLICK_LIMIT = 1000000
 
-# Default click interval for standard autoclicker speed (in seconds)
-DEFAULT_CLICK_INTERVAL = 0.01
+# UI and Display constants
+WINDOW_TITLE = "AutoClicker Pro"
+DEFAULT_RESOLUTION = (800, 600)
 
-# High-precision sleep threshold using busy-waiting (in seconds)
-# OS sleep is inaccurate below 10ms, use spinlock for sub-millisecond precision
-BUSY_WAIT_THRESHOLD = 0.015
+# System paths
+LOG_FILE_PATH = os.path.join(os.getcwd(), "logs", "activity.log")
+CONFIG_FILE_PATH = "config.json"
 
-# Maximum clicks per second safety limit to avoid system freezing
-MAX_CLICKS_PER_SECOND = 1000
+# Input emulation constants
+MOUSE_LEFT = "left"
+MOUSE_RIGHT = "right"
+MOUSE_MIDDLE = "middle"
 
-# Buffer size for pre-compiled win32 API point structures
-COORD_CACHE_SIZE = 256
+# Status codes for internal messaging
+STATUS_IDLE = 0
+STATUS_RUNNING = 1
+STATUS_STOPPED = 2
+STATUS_ERROR = -1
 
-# Thread priority boost flags for real-time execution
-THREAD_PRIORITY_HIGHEST = 2
-
-# Batch size for event queue processing
-EVENT_BATCH_SIZE = 64
-
-# Memory pooling chunk size for click coordinate allocations
-MEMORY_POOL_CHUNK_SIZE = 512
+# Default keyboard shortcuts
+TOGGLE_HOTKEY = "f6"
+EXIT_HOTKEY = "f9"
