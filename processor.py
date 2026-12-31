@@ -1,52 +1,27 @@
-import json
-import os
+import pyautogui
+import time
+import random
 
-class ClickConfigProcessor:
-    """Handles loading and saving of autoclicker configuration profiles."""
+def perform_click(x: int, y: int, interval: float = 0.1):
+    """Moves mouse to coordinates and performs a click."""
+    pyautogui.moveTo(x, y)
+    pyautogui.click()
+    time.sleep(interval)
 
-    def __init__(self, filepath="click_config.json"):
-        self.filepath = filepath
+def perform_rapid_clicks(x: int, y: int, count: int, delay: float):
+    """Executes a sequence of clicks with random jitter."""
+    for _ in range(count):
+        jitter_x = random.randint(-2, 2)
+        jitter_y = random.randint(-2, 2)
+        pyautogui.click(x + jitter_x, y + jitter_y)
+        time.sleep(delay)
 
-    def load_config(self):
-        """Load configuration from disk, returning defaults if file missing."""
-        if not os.path.exists(self.filepath):
-            return self._default_config()
-        
-        try:
-            with open(self.filepath, "r") as f:
-                return json.load(f)
-        except (json.JSONDecodeError, IOError):
-            return self._default_config()
+def smart_drag(start_pos: tuple, end_pos: tuple, duration: float = 0.5):
+    """Smooth mouse dragging movement between two points."""
+    pyautogui.moveTo(*start_pos)
+    pyautogui.dragTo(*end_pos, duration=duration, tween=pyautogui.easeInOutQuad)
 
-    def save_config(self, config_data):
-        """Save current configuration dictionary to disk securely."""
-        try:
-            with open(self.filepath, "w") as f:
-                json.dump(config_data, f, indent=4)
-            return True
-        except IOError:
-            return False
-
-    def _default_config(self):
-        """Provide default clicker parameters."""
-        return {
-            "cps": 10,
-            "button": "left",
-            "toggle_key": "f6",
-            "randomization_ms": 15
-        }
-
-    def validate_config(self, config_data):
-        """Ensure configuration values fall within safe operational limits."""
-        if not isinstance(config_data, dict):
-            return False
-        
-        cps = config_data.get("cps", 0)
-        if not (1 <= cps <= 100):
-            return False
-            
-        button = config_data.get("button")
-        if button not in ["left", "right", "middle"]:
-            return False
-            
-        return True
+def validate_screen_bounds(x: int, y: int) -> bool:
+    """Checks if coordinates are within primary monitor resolution."""
+    screen_width, screen_height = pyautogui.size()
+    return 0 <= x <= screen_width and 0 <= y <= screen_height
