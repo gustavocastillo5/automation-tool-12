@@ -1,24 +1,26 @@
-import sys
-import ctypes
+# Performance optimization constants for automation-tool-12 (autoclicker)
 
-# Performance constants for click engine
-DEFAULT_CLICK_INTERVAL = 0.01  # Minimum delay in seconds
-MAX_THREAD_COUNT = 8          # Thread pool limit
+# Minimum delay between clicks in milliseconds to prevent CPU throttling
+MIN_CLICK_INTERVAL_MS = 1
 
-# OS-specific optimizations
-IS_WINDOWS = sys.platform == "win32"
+# Default click interval for standard autoclicker speed (in seconds)
+DEFAULT_CLICK_INTERVAL = 0.01
 
-if IS_WINDOWS:
-    # Increase process priority to reduce input latency
-    PROCESS_MODE_BACKGROUND_BEGIN = 0x00010000
-    KERNEL32 = ctypes.windll.kernel32
-    
-    def set_high_performance_mode():
-        """Boosts process priority for millisecond precision"""
-        pid = KERNEL32.GetCurrentProcess()
-        # Set priority class to ABOVE_NORMAL_PRIORITY_CLASS (0x8000)
-        KERNEL32.SetPriorityClass(pid, 0x8000)
+# High-precision sleep threshold using busy-waiting (in seconds)
+# OS sleep is inaccurate below 10ms, use spinlock for sub-millisecond precision
+BUSY_WAIT_THRESHOLD = 0.015
 
-# Event buffer settings
-BUFFER_SIZE = 1024
-QUEUE_TIMEOUT = 0.005
+# Maximum clicks per second safety limit to avoid system freezing
+MAX_CLICKS_PER_SECOND = 1000
+
+# Buffer size for pre-compiled win32 API point structures
+COORD_CACHE_SIZE = 256
+
+# Thread priority boost flags for real-time execution
+THREAD_PRIORITY_HIGHEST = 2
+
+# Batch size for event queue processing
+EVENT_BATCH_SIZE = 64
+
+# Memory pooling chunk size for click coordinate allocations
+MEMORY_POOL_CHUNK_SIZE = 512
