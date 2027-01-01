@@ -1,21 +1,32 @@
-def validate_click_params(interval, count):
-    """Validates autoclicker parameters to prevent invalid execution."""
-    if not isinstance(interval, (int, float)) or interval < 0.01:
-        raise ValueError(f"Invalid interval: {interval}. Must be a float >= 0.01.")
-    
-    if not isinstance(count, int) or count < -1:
-        raise ValueError(f"Invalid count: {count}. Must be an integer >= -1.")
-    
-    return True
+class AutoClickerValidationError(ValueError):
+    pass
 
-def sanitize_coordinates(x, y, screen_width, screen_height):
-    """Ensures coordinates are within screen boundaries."""
-    valid_x = max(0, min(x, screen_width))
-    valid_y = max(0, min(y, screen_height))
-    return (valid_x, valid_y)
 
-def check_process_state(running_flag):
-    """Verifies the operational status of the automation loop."""
-    if not isinstance(running_flag, bool):
-        return False
-    return running_flag
+def validate_coordinates(x: int, y: int, max_x: int = 1920, max_y: int = 1080) -> None:
+    """Ensure click coordinates fall within display boundaries."""
+    if not isinstance(x, int) or not isinstance(y, int):
+        raise AutoClickerValidationError("Coordinates must be integers.")
+    
+    if x < 0 or y < 0:
+        raise AutoClickerValidationError("Coordinates cannot be negative.")
+        
+    if x > max_x or y > max_y:
+        raise AutoClickerValidationError(f"Coordinates ({x}, {y}) exceed screen bounds ({max_x}, {max_y}).")
+
+
+def validate_interval(interval: float) -> None:
+    """Validate click delay interval to prevent system freeze."""
+    if not isinstance(interval, (int, float)):
+        raise AutoClickerValidationError("Interval must be a numeric value.")
+        
+    if interval < 0.001:
+        raise AutoClickerValidationError("Interval too small, minimum allowed is 0.001 seconds.")
+
+
+def validate_click_count(count: int) -> None:
+    """Validate target repetition count."""
+    if not isinstance(count, int):
+        raise AutoClickerValidationError("Click count must be an integer.")
+        
+    if count < -1:
+        raise AutoClickerValidationError("Click count must be -1 (infinite) or a positive integer.")
