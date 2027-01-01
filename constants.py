@@ -1,29 +1,31 @@
-import os
+import sys
 
 # Application configuration constants
 APP_NAME = "automation-tool-12"
-DEFAULT_CLICK_INTERVAL = 0.1
-MAX_CLICK_LIMIT = 1000000
+VERSION = "1.0.0"
 
-# UI and Display constants
-WINDOW_TITLE = "AutoClicker Pro"
-DEFAULT_RESOLUTION = (800, 600)
+# Timing intervals in seconds
+DEFAULT_DELAY = 0.5
+MIN_INTERVAL = 0.01
+MAX_INTERVAL = 60.0
 
-# System paths
-LOG_FILE_PATH = os.path.join(os.getcwd(), "logs", "activity.log")
-CONFIG_FILE_PATH = "config.json"
+# Mouse action types
+CLICK_LEFT = "left"
+CLICK_RIGHT = "right"
+CLICK_DOUBLE = "double"
 
-# Input emulation constants
-MOUSE_LEFT = "left"
-MOUSE_RIGHT = "right"
-MOUSE_MIDDLE = "middle"
+# OS-specific settings
+IS_WINDOWS = sys.platform == "win32"
+IS_MACOS = sys.platform == "darwin"
 
-# Status codes for internal messaging
-STATUS_IDLE = 0
-STATUS_RUNNING = 1
-STATUS_STOPPED = 2
-STATUS_ERROR = -1
+# Keyboard hotkeys
+STOP_HOTKEY = "f9"
+START_HOTKEY = "f8"
 
-# Default keyboard shortcuts
-TOGGLE_HOTKEY = "f6"
-EXIT_HOTKEY = "f9"
+# Precision settings
+COORD_PRECISION = 2
+RETRY_ATTEMPTS = 3
+
+def get_app_header():
+    """Returns formatted string for console logs."""
+    return f"[{APP_NAME} v{VERSION}]"
