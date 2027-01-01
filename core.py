@@ -1,39 +1,49 @@
-import pyautogui
 import time
-from typing import Tuple
+import threading
+from typing import Callable, Optional
 
-def perform_click(coords: Tuple[int, int], interval: float = 0.1) -> bool:
-    """
-    Executes a mouse click at specified coordinates.
+class FastClickerEngine:
+    def __init__(self, interval_ms: int = 10) -> None:
+        self.interval = interval_ms / 1000.0
+        self._running = False
+        self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
 
-    Args:
-        coords: A tuple containing (x, y) screen coordinates.
-        interval: Seconds to wait after the click action.
+    def set_interval(self, interval_ms: int) -> None:
+        with self._lock:
+            self.interval = interval_ms / 1000.0
 
-    Returns:
-        True if click was successful, False otherwise.
-    """
-    try:
-        pyautogui.click(coords[0], coords[1])
-        time.sleep(interval)
-        return True
-    except pyautogui.FailSafeException:
-        return False
+    def start_clicking(self, click_action: Callable[[], None]) -> None:
+        with self._lock:
+            if self._running:
+                return
+            self._running = True
+        
+        self._thread = threading.Thread(target=self._click_loop, args=(click_action,), daemon=True)
+        self._thread.start()
 
-def run_automation_loop(clicks: int, target: Tuple[int, int]) -> None:
-    """
-    Runs the autoclicker loop for a set number of iterations.
+    def stop_clicking(self) -> None:
+        with self._lock:
+            self._running = False
+        
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=1.0)
+            self._thread = None
 
-    Args:
-        clicks: The total number of clicks to execute.
-        target: The (x, y) target location.
-    """
-    for i in range(clicks):
-        success = perform_click(target)
-        if not success:
-            break
+    def _click_loop(self, click_action: Callable[[], None]) -> None:
+        next_time = time.perf_counter()
+        while True:
+            with self._lock:
+                if not self._running:
+                    break
+                current_interval = self.interval
 
-if __name__ == "__main__":
-    # Default testing configuration
-    target_pos: Tuple[int, int] = (500, 500)
-    run_automation_loop(10, target_pos)
+            click_action()
+            
+            next_time += current_interval
+            sleep_duration = next_time - time.perf_counter()
+            
+            if sleep_duration > 0:
+                time.sleep(sleep_duration)
+            else:
+                next_time = time.perf_counter()
