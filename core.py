@@ -1,34 +1,34 @@
 import time
-import threading
-from typing import Optional
+import pyautogui
+from functools import lru_cache
 
-class AutoClickerCore:
-    def __init__(self, interval: float = 0.1, button: str = 'left') -> None:
-        self.interval = interval
-        self.button = button
-        self._running = False
-        self._thread: Optional[threading.Thread] = None
+# Enable fail-safe and reduce overhead
+pyautogui.PAUSE = 0
+pyautogui.FAILSAFE = True
 
-    def _click_loop(self) -> None:
-        while self._running:
-            # Simulated click action
-            time.sleep(self.interval)
+class ClickProcessor:
+    def __init__(self, interval_ms=10):
+        self.interval = interval_ms / 1000.0
+        self._last_click = 0.0
 
-    def start_clicking(self) -> None:
-        if not self._running:
-            self._running = True
-            self._thread = threading.Thread(target=self._click_loop, daemon=True)
-            self._thread.start()
+    @lru_cache(maxsize=128)
+    def get_optimized_coords(self, x: int, y: int):
+        """Pre-calculate screen bounds or scaling logic."""
+        return int(x), int(y)
 
-    def stop_clicking(self) -> None:
-        if self._running:
-            self._running = False
-            if self._thread:
-                self._thread.join(timeout=1.0)
-                self._thread = None
+    def execute_click(self, x: int, y: int):
+        """Executes click with non-blocking timing."""
+        now = time.perf_counter()
+        if now - self._last_click >= self.interval:
+            nx, ny = self.get_optimized_coords(x, y)
+            pyautogui.click(x=nx, y=ny, _pause=False)
+            self._last_click = now
 
-    def update_settings(self, interval: Optional[float] = None, button: Optional[str] = None) -> None:
-        if interval is not None:
-            self.interval = max(0.01, interval)
-        if button is not None:
-            self.button = button
+    def batch_process(self, targets: list):
+        """Processing loop with high-precision timing."""
+        for tx, ty in targets:
+            self.execute_click(tx, ty)
+
+def initialize_engine():
+    """Initializes the performance-tuned clicker engine."""
+    return ClickProcessor()
