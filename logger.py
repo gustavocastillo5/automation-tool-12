@@ -1,37 +1,32 @@
 import logging
-import os
 import sys
+from pathlib import Path
 
-# Configure global logging for automation-tool-12
-def setup_logger(name='automation-tool-12', log_file='app.log'):
-    try:
-        logger = logging.getLogger(name)
-        logger.setLevel(logging.DEBUG)
+# Configure global logging settings for automation-tool-12
+def setup_logger(name: str = "autoclicker") -> logging.Logger:
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
 
-        # Ensure log directory existence or fallback
-        log_dir = os.path.dirname(log_file)
-        if log_dir and not os.path.exists(log_dir):
-            os.makedirs(log_dir, exist_ok=True)
+    # Prevent duplicate handlers if logger is re-initialized
+    if not logger.handlers:
+        formatter = logging.Formatter(
+            "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S"
+        )
 
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-
-        # File handler with error resilience
-        try:
-            file_handler = logging.FileHandler(log_file)
-            file_handler.setFormatter(formatter)
-            logger.addHandler(file_handler)
-        except (PermissionError, IOError) as e:
-            sys.stderr.write(f"Logging file access error: {e}\n")
-
-        # Console output for immediate feedback
+        # Output to stdout for console visibility
         console_handler = logging.StreamHandler(sys.stdout)
         console_handler.setFormatter(formatter)
         logger.addHandler(console_handler)
 
-        return logger
-    except Exception as e:
-        sys.stderr.write(f"Critical failure initializing logger: {e}\n")
-        return logging.getLogger('fallback')
+        # Log to local file for debugging session persistence
+        log_dir = Path("logs")
+        log_dir.mkdir(exist_ok=True)
+        file_handler = logging.FileHandler(log_dir / "runtime.log")
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
 
-# Singleton logger instance
-logger = setup_logger()
+    return logger
+
+# Shared logger instance for module imports
+app_logger = setup_logger("automation-tool-12")
