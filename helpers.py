@@ -1,25 +1,28 @@
 import time
-from typing import Tuple, Optional
+import random
+from typing import Tuple
 
-def calculate_delay(cps: float) -> float:
-    """Calculate the sleep time in seconds between clicks based on CPS."""
-    if cps <= 0:
-        raise ValueError("Clicks per second (CPS) must be greater than zero.")
-    return 1.0 / cps
+def calculate_jitter(base_delay: float, jitter_range: float = 0.05) -> float:
+    """Calculate randomized delay to mimic human behavior in autoclicker."""
+    jitter = random.uniform(-jitter_range, jitter_range)
+    actual_delay = base_delay + jitter
+    return max(0.01, actual_delay)
 
-def validate_coordinates(x: int, y: int, screen_size: Tuple[int, int]) -> bool:
-    """Validate that click coordinates fall within screen boundaries."""
-    max_width, max_height = screen_size
-    return 0 <= x <= max_width and 0 <= y <= max_height
+def human_sleep(base_delay: float) -> None:
+    """Sleep for a randomized duration based on base delay."""
+    delay = calculate_jitter(base_delay)
+    time.sleep(delay)
 
-def format_elapsed_time(start_time: float) -> str:
-    """Format the elapsed autoclicker session time into a readable string."""
-    elapsed = time.time() - start_time
-    minutes = int(elapsed // 60)
-    seconds = int(elapsed % 60)
-    milliseconds = int((elapsed % 1) * 1000)
-    return f"{minutes:02d}:{seconds:02d}.{milliseconds:03d}"
+def validate_coordinates(coords: Tuple[int, int], screen_size: Tuple[int, int]) -> bool:
+    """Ensure target click coordinates are within screen boundaries."""
+    x, y = coords
+    max_x, max_y = screen_size
+    return 0 <= x < max_x and 0 <= y < max_y
 
-def clamp_value(value: int, minimum: int, maximum: int) -> int:
-    """Clamp an integer value between a specified minimum and maximum."""
-    return max(minimum, min(value, maximum))
+def format_duration(seconds: float) -> str:
+    """Format elapsed click session duration into readable timestamp."""
+    mins, secs = divmod(int(seconds), 60)
+    hours, mins = divmod(mins, 60)
+    if hours > 0:
+        return f"{hours:02d}:{mins:02d}:{secs:02d}"
+    return f"{mins:02d}:{secs:02d}"
